@@ -1,0 +1,51 @@
+.button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  padding: 0 1rem;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  &--primary { color: white; background: var(--color-primary); }
+  &--primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+  &--secondary { color: var(--color-primary); background: var(--color-surface); border-color: var(--color-primary); }
+  &--secondary:hover:not(:disabled) { background: var(--color-primary-subtle); }
+  &--tertiary { color: var(--color-text); background: transparent; }
+  &--tertiary:hover:not(:disabled) { background: var(--color-surface-muted); }
+  &--danger { color: white; background: var(--color-danger); }
+  &--danger:hover:not(:disabled) { background: var(--color-danger-hover); }
+  &--compact { min-height: 2.75rem; padding-inline: 0.75rem; font-size: 0.875rem; }
+  &--large { min-height: 3rem; padding-inline: 1.25rem; }
+}
+
+.button__spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: rnd-spin 750ms linear infinite;
+}
+
+@keyframes rnd-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

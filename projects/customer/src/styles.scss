@@ -1,0 +1,10 @@
+@use '../../ui/src/lib/styles/tokens';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { min-width: 20rem; min-height: 100%; background: var(--color-canvas); }
+body { min-height: 100vh; margin: 0; color: var(--color-text); background: var(--color-canvas); font-family: var(--font-body); font-size: 1rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
+::selection { color: white; background: var(--color-brand-800); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }

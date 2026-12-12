@@ -1,0 +1,99 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { MockOrderService, OrderSummary, PaymentStatus, OrderStatus, formatBRL } from '@raizes/data';
+import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+
+type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
+
+@Component({
+  selector: 'rnd-account-page',
+  imports: [RndAlert, RndButton, RndStatusBadge],
+  template: `
+    <div class="page-heading"><div><p class="eyebrow">MINHA CONTA</p><h1>Olá, {{ profileName() }}</h1><p class="lead">Área de demonstração, sem login ou dados salvos.</p></div><rnd-status-badge tone="warning">Conta de exemplo</rnd-status-badge></div>
+    <rnd-alert tone="warning"><strong>Perfil fictício.</strong> Alterações e preferências ficam só na memória desta página.</rnd-alert>
+    <div class="account-layout">
+      <nav class="account-nav" aria-label="Seções da conta">
+        @for (section of sections; track section.id) {
+          <button type="button" [class.is-active]="activeSection() === section.id" [attr.aria-pressed]="activeSection() === section.id" (click)="activeSection.set(section.id)">{{ section.label }}</button>
+        }
+      </nav>
+      <section class="account-content" aria-live="polite">
+        @if (activeSection() === 'profile') {
+          <div class="section-heading"><div><h2>Meu perfil</h2><p>Dados de demonstração para visualizar a tela.</p></div><rnd-button variant="secondary" size="compact" (click)="editing.update(value => !value)">{{ editing() ? 'Cancelar edição' : 'Editar perfil' }}</rnd-button></div>
+          @if (editing()) {
+            <div class="profile-fields"><div><label for="profile-name">Nome</label><input id="profile-name" [value]="profileName()" (input)="updateName($event)" /></div><div><label for="profile-email">E-mail de exemplo</label><input id="profile-email" type="email" value="cliente.demo@exemplo.invalid" readonly /></div><div><label for="profile-phone">Telefone</label><input id="profile-phone" value="(00) 00000-0000" readonly /></div></div>
+            <rnd-button (click)="saveProfile()">Salvar nesta página</rnd-button>
+          } @else {
+            <dl class="profile-details"><div><dt>Nome</dt><dd>{{ profileName() }}</dd></div><div><dt>E-mail</dt><dd>cliente.demo&#64;exemplo.invalid</dd></div><div><dt>Telefone</dt><dd>(00) 00000-0000</dd></div></dl>
+          }
+        }
+        @if (activeSection() === 'orders') {
+          <div class="section-heading"><div><h2>Histórico de pedidos</h2><p>O histórico ficará disponível após a integração do backend.</p></div></div>
+          @if (orders.orders().length) {
+            <div class="history-list">@for (order of orders.orders(); track order.id) {
+              <article><div><span class="order-id">{{ order.id }}</span><h3>{{ statusLabel(order) }}</h3><p>{{ dateLabel(order.createdAt) }} · {{ order.storeLocation.city }}/{{ order.storeLocation.state }} · {{ order.fulfillmentType === 'pickup' ? 'retirada' : 'entrega' }}</p><p>Pagamento {{ paymentLabel(order.paymentStatus) }}</p></div><strong>{{ format(order.totalInCents) }}</strong></article>
+            }</div>
+          } @else { <div class="empty-state"><h3>Nenhum pedido disponível</h3><p>Esta demonstração ainda não cria pedidos nem salva histórico.</p></div> }
+        }
+        @if (activeSection() === 'loyalty') {
+          <div class="section-heading"><div><h2>Programa de fidelidade</h2><p>Pontos e regras são valores de exemplo.</p></div><rnd-status-badge tone="info">Demonstração</rnd-status-badge></div>
+          <div class="points-card"><span>SEU SALDO ILUSTRATIVO</span><strong>425 <small>pontos</small></strong><p>Faltam 75 pontos para o próximo benefício fictício.</p><div class="progress-track" role="progressbar" aria-label="Progresso até o benefício demonstrativo" aria-valuemin="0" aria-valuemax="500" aria-valuenow="425"><span></span></div></div>
+          <h3 class="subheading">Atividade nesta conta</h3><div class="empty-state"><p>O histórico de pontos será conectado depois da definição das regras do programa.</p></div>
+        }
+        @if (activeSection() === 'privacy') {
+          <div class="section-heading"><div><h2>Privacidade e comunicação</h2><p>Preferências locais, sem envio de dados.</p></div></div>
+          <div class="privacy-groups">
+            <fieldset><legend>Uso de dados</legend><p>Preferências para personalizar a experiência. A base não coleta dados neste momento.</p><label><input type="checkbox" [checked]="personalization()" (change)="updatePreference($event, 'personalization')" /> Permitir personalização da experiência</label></fieldset>
+            <fieldset><legend>Comunicações de marketing</legend><p>Separadas de mensagens necessárias sobre um pedido.</p><label><input type="checkbox" [checked]="marketing()" (change)="updatePreference($event, 'marketing')" /> Receber novidades e ofertas demonstrativas</label></fieldset>
+            <div class="privacy-note"><strong>Mensagens operacionais</strong><p>Atualizações de pedido são distintas de comunicações de marketing e dependem de um canal real a ser definido.</p></div>
+          </div>
+          <p class="save-note" role="status" aria-live="polite">{{ privacyMessage() }}</p>
+        }
+      </section>
+    </div>
+  `,
+  styleUrl: './account-page.scss',
+})
+export class AccountPage {
+  protected readonly orders = inject(MockOrderService);
+  protected readonly activeSection = signal<AccountSection>('profile');
+  protected readonly editing = signal(false);
+  protected readonly profileName = signal('Cliente de demonstração');
+  protected readonly personalization = signal(false);
+  protected readonly marketing = signal(false);
+  protected readonly privacyMessage = computed(() => `Preferências locais: personalização ${this.personalization() ? 'ativa' : 'inativa'}; marketing ${this.marketing() ? 'ativo' : 'inativo'}.`);
+  protected readonly sections: readonly { id: AccountSection; label: string }[] = [
+    { id: 'profile', label: 'Meu perfil' },
+    { id: 'orders', label: 'Histórico de pedidos' },
+    { id: 'loyalty', label: 'Fidelidade' },
+    { id: 'privacy', label: 'Privacidade' },
+  ];
+  protected readonly format = formatBRL;
+
+  protected updateName(event: Event): void {
+    this.profileName.set((event.target as HTMLInputElement).value);
+  }
+
+  protected updatePreference(event: Event, preference: 'personalization' | 'marketing'): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (preference === 'personalization') this.personalization.set(checked);
+    else this.marketing.set(checked);
+  }
+
+  protected saveProfile(): void {
+    this.editing.set(false);
+  }
+
+  protected statusLabel(order: OrderSummary): string {
+    if (order.status === 'ready' && order.fulfillmentType === 'delivery') return 'Saiu para entrega';
+    const status: OrderStatus = order.status;
+    return ({ awaiting_review: 'Aguardando conferência', confirmed: 'Confirmado', preparing: 'Em preparo', ready: 'Pronto para retirada', completed: 'Concluído', cancelled: 'Cancelado' })[status];
+  }
+
+  protected paymentLabel(status: PaymentStatus): string {
+    return ({ processing: 'em processamento · demo', inconclusive: 'confirmação inconclusiva · demo', approved: 'aprovado · demo', declined: 'não aprovado · demo', refunded: 'estornado · demo' })[status];
+  }
+
+  protected dateLabel(value: string): string {
+    return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+  }
+}
