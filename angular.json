@@ -90,6 +90,13 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/customer/tsconfig.spec.json",
+            "runner": "vitest"
+          }
         }
       }
     },

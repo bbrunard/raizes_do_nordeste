@@ -73,6 +73,8 @@ export interface OrderSummary {
   readonly deliveryAddress?: DeliveryAddress;
   readonly createdAt: string;
   readonly totalInCents: number;
+  /** Amount authorized by the simulated payment flow. */
+  readonly paymentAmountInCents?: number;
   readonly customerName?: string;
   readonly customerEmail?: string;
   readonly customerPhone?: string;

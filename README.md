@@ -12,9 +12,9 @@ Workspace Angular com duas aplicações que podem ser servidas e compiladas sepa
 ## Fluxos disponíveis
 
 - Customer: `/` → `/unidades` (seleção demonstrativa) → `/cardapio` → `/produtos/:id` (personalização quando há opções) → `/carrinho` → `/checkout`.
-- O checkout mostra o resumo do carrinho, mas não coleta dados pessoais, não cria pedidos e não processa pagamentos até a integração Supabase e a escolha de um provedor. A antiga rota de resultado de pagamento redireciona para o checkout indisponível.
+- O checkout coleta dados fictícios para a demonstração, cria pedidos na memória do Customer e simula pagamento aprovado, recusado ou inconclusivo. Nenhuma cobrança real é iniciada.
 - Admin: `/` → `/pedidos` (conferência de pagamento aprovado) → `/cozinha` (somente pedidos confirmados); `/financeiro/estornos`, `/substituicoes` e `/auditoria` exercitam estados simulados.
-- O checkout não envia dados nem inicia cobrança. Unidades, horários, preços de entrega e prazos são cenários fictícios. O Admin usa uma fila de demonstração independente: não recebe os pedidos criados no Customer porque ainda não existe backend.
+- O checkout não envia dados a serviços externos. Pedidos e resultados são perdidos ao recarregar a página. A fila de demonstração do Admin é independente e não recebe os pedidos criados no Customer porque ainda não existe backend nem sincronização entre os apps.
 
 ## Preparar e iniciar
 
@@ -33,6 +33,8 @@ npm run start:admin
 
 Os comandos `build:customer`, `build:admin`, `build:ui` e `build:data` compilam cada projeto separadamente.
 
+Execute os testes automatizados dos serviços compartilhados com `npm test`.
+
 ## Organização sugerida para as próximas features
 
 ```text
@@ -49,11 +51,11 @@ projects/admin/src/app/features/<área>/
   models/
 ```
 
-Manter modelos realmente compartilhados em `@raizes/data`; manter tokens e controles genéricos em `@raizes/ui`. Regra operacional e autorização pertencem ao serviço/feature, nunca ao botão ou ao badge. Ainda não há backend, autenticação, gateway de pagamento ou persistência; preferências, sessão e filas locais reiniciam ao recarregar.
+Manter modelos realmente compartilhados em `@raizes/data`; manter tokens e controles genéricos em `@raizes/ui`. Regra operacional e autorização pertencem ao serviço/feature, nunca ao botão ou ao badge. Ainda não há backend, banco de dados, autenticação real, persistência ou gateway de pagamento; pedidos, pagamentos, preferências, sessão, fila administrativa e pontos são demonstrações locais e reiniciam ao recarregar. Não há sincronização entre Customer e Admin.
 
 ## Conteúdo demonstrativo
 
-`MockCatalogService`, `MockLocationService`, as filas administrativas e os textos de interface são provisórios. Preços, disponibilidade, unidades, horários, taxas, prazos, cancelamentos, substituições e reembolsos são cenários fictícios; imagens de produto ainda são placeholders vetoriais. Existe uma migração inicial de schema e RLS em [`supabase/`](./supabase/), mas ela ainda não foi aplicada a um projeto e a aplicação Angular continua usando serviços locais. O checkout permanece indisponível até integrar um projeto Supabase e escolher um provedor de pagamento. Não apresentar nenhuma tela como operação real.
+`MockCatalogService`, `MockLocationService`, pedidos locais, resultados de pagamento e filas administrativas são provisórios. Preços, disponibilidade, unidades, horários, taxas, prazos, cancelamentos, substituições e reembolsos são cenários fictícios; imagens de produto ainda são placeholders vetoriais. Existe uma migração inicial de schema e RLS em [`supabase/`](./supabase/), mas ela ainda não foi aplicada a um projeto e a aplicação Angular continua usando serviços locais. O resultado do pagamento é apenas uma escolha de cenário de teste, não uma integração financeira. Customer e Admin mantêm estados separados. Não apresentar nenhuma tela como operação real.
 
 ## Referência de produto
 

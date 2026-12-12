@@ -51,6 +51,7 @@ function seedOrder(
     createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     items,
     totalInCents: items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0),
+    paymentAmountInCents: items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0),
     refundStatus,
     substitution,
   };
@@ -107,7 +108,7 @@ export class MockAdminOrderService {
   this.orders().filter((order) =>
     order.status === 'awaiting_review' &&
     order.paymentStatus === 'approved' &&
-    (!order.substitution || order.substitution.status === 'accepted')
+    (!order.substitution || order.substitution.status !== 'pending')
   ),
 );
   readonly waitingForPayment = computed(() =>
@@ -120,7 +121,13 @@ export class MockAdminOrderService {
 
   confirmForKitchen(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
     const order = this.findById(orderId);
-    if (!order || order.status !== 'awaiting_review' || order.paymentStatus !== 'approved') return false;
+    if (
+      !order ||
+      !['attendant', 'manager', 'network_admin'].includes(actorRole) ||
+      order.status !== 'awaiting_review' ||
+      order.paymentStatus !== 'approved' ||
+      (order.substitution && order.substitution.status === 'pending')
+    ) return false;
     this.updateStatus(orderId, 'confirmed', actorRole, 'Pedido conferido e enviado à cozinha');
     return true;
   }
@@ -128,15 +135,10 @@ export class MockAdminOrderService {
     advanceKitchen(orderId: string, actorRole: AdminRole = 'kitchen'): boolean {
     const order = this.findById(orderId);
 
-    if (!order) return false;
+    if (!order || !['kitchen', 'manager', 'network_admin'].includes(actorRole)) return false;
 
     // A cozinha só pode iniciar ou finalizar o preparo.
-    if (
-        !order ||
-        !['confirmed', 'preparing'].includes(order.status)
-      ) {
-        return false;
-      }
+    if (!['confirmed', 'preparing'].includes(order.status)) return false;
 
     const next = ALLOWED_TRANSITIONS[order.status][0];
 
@@ -197,7 +199,7 @@ confirmPickup(
 
   cancelOrder(orderId: string, actorRole: AdminRole = 'manager'): boolean {
     const order = this.findById(orderId);
-    if (!order || ['completed', 'cancelled'].includes(order.status)) return false;
+    if (!order || !['manager', 'network_admin'].includes(actorRole) || ['completed', 'cancelled'].includes(order.status)) return false;
     this.orders.update((current) => current.map((item) => item.id === orderId
       ? {
           ...item,
@@ -215,9 +217,10 @@ confirmPickup(
 
   if (
     !order ||
+      !['manager', 'network_admin'].includes(actorRole) ||
     order.paymentStatus !== 'approved' ||
     !['requested', 'partial'].includes(order.refundStatus) ||
-    (order.refundAmountInCents ?? 0) >= order.totalInCents
+    (order.refundAmountInCents ?? 0) >= (order.paymentAmountInCents ?? order.totalInCents)
   ) {
     return false;
   }
@@ -239,7 +242,7 @@ confirmPickup(
   ): boolean {
     const order = this.findById(orderId);
 
-    if (!order || order.refundStatus !== 'processing') {
+    if (!order || !['manager', 'network_admin'].includes(actorRole) || order.refundStatus !== 'processing') {
       return false;
     }
 
@@ -247,14 +250,14 @@ confirmPickup(
 
     // O valor recebido representa o total acumulado, não apenas a parcela atual.
     if (
-      !Number.isInteger(amountInCents) ||
+      !Number.isSafeInteger(amountInCents) ||
       amountInCents <= alreadyRefunded ||
-      amountInCents > order.totalInCents
+    amountInCents > (order.paymentAmountInCents ?? order.totalInCents)
     ) {
       return false;
     }
 
-    const isFullRefund = amountInCents === order.totalInCents;
+    const isFullRefund = amountInCents === (order.paymentAmountInCents ?? order.totalInCents);
 
     this.orders.update((current) =>
       current.map((item) =>
@@ -280,13 +283,62 @@ confirmPickup(
   return true;
 }
 
-  recordSubstitutionDecision(orderId: string, status: Exclude<SubstitutionStatus, 'pending'>, actorRole: AdminRole = 'attendant'): boolean {
+  recordSubstitutionDecision(
+    orderId: string,
+    status: Exclude<SubstitutionStatus, 'pending'>,
+    actorRole: AdminRole = 'attendant',
+  ): boolean {
     const order = this.findById(orderId);
-    if (!order?.substitution || order.substitution.status !== 'pending') return false;
-    this.orders.update((current) => current.map((item) => item.id === orderId && item.substitution
-      ? { ...item, substitution: { ...item.substitution, status } }
+    if (
+      !order?.substitution ||
+      order.status !== 'awaiting_review' ||
+      order.paymentStatus !== 'approved' ||
+      order.substitution.status !== 'pending' ||
+      !['accepted', 'declined'].includes(status) ||
+      !['attendant', 'manager', 'network_admin'].includes(actorRole)
+    ) return false;
+
+    const substitution = order.substitution;
+    const items = [...(order.items ?? [])];
+
+    if (status === 'accepted') {
+      const index = items.findIndex((item) => item.product.name === substitution.originalProductName);
+      if (index < 0) return false;
+      const original = items[index];
+      const unitPriceInCents = original.unitPriceInCents + substitution.priceDifferenceInCents;
+      if (!Number.isSafeInteger(unitPriceInCents) || unitPriceInCents < 0) return false;
+      items[index] = {
+        ...original,
+        product: { ...original.product, id: `substitute-${orderId}`, name: substitution.suggestedProductName, priceInCents: unitPriceInCents },
+        unitPriceInCents,
+      };
+    } else {
+      const index = items.findIndex((item) => item.product.name === substitution.originalProductName);
+      if (index < 0) return false;
+      items.splice(index, 1);
+    }
+
+    const totalInCents = items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0);
+    const allItemsRemoved = status === 'declined' && items.length === 0;
+    this.orders.update((current) => current.map((item) => item.id === orderId
+      ? {
+          ...item,
+          items,
+          totalInCents,
+          paymentAmountInCents: status === 'accepted' ? totalInCents : item.paymentAmountInCents ?? item.totalInCents,
+          ...(status === 'declined' && item.paymentStatus === 'approved'
+            ? { refundStatus: 'requested' as const, refundAmountInCents: item.refundAmountInCents ?? 0 }
+            : {}),
+          substitution: { ...substitution, status },
+          ...(allItemsRemoved ? { status: 'cancelled' as const } : {}),
+        }
       : item));
-    this.recordAudit(orderId, status === 'accepted' ? 'Aceite demonstrativo da substituição registrado' : 'Recusa demonstrativa da substituição registrada', actorRole);
+    const action = status === 'accepted'
+      ? 'Substituição aceita; item e total atualizados na demonstração'
+      : allItemsRemoved
+        ? 'Substituição recusada; pedido cancelado porque não restaram itens'
+        : 'Substituição recusada; item indisponível removido e total atualizado';
+    this.recordAudit(orderId, action, actorRole);
     return true;
   }
 

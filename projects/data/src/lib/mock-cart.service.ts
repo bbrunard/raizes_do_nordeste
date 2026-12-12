@@ -3,6 +3,7 @@ import { CartLine, Product, SelectedProductOption } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class MockCartService {
+  private readonly maximumQuantity = 99;
   readonly lines = signal<readonly CartLine[]>([]);
   readonly itemCount = computed(() => this.lines().reduce((sum, line) => sum + line.quantity, 0));
   readonly subtotalInCents = computed(() =>
@@ -10,7 +11,13 @@ export class MockCartService {
   );
 
   add(product: Product, selectedOptions: readonly SelectedProductOption[] = [], note = ''): void {
-    if (product.priceInCents === undefined || product.availability !== 'available') return;
+    if (
+      product.priceInCents === undefined ||
+      !Number.isSafeInteger(product.priceInCents) ||
+      product.priceInCents < 0 ||
+      product.availability !== 'available' ||
+      selectedOptions.some((option) => !Number.isSafeInteger(option.additionalPriceInCents) || option.additionalPriceInCents < 0)
+    ) return;
     const key = [product.id, ...selectedOptions.map((option) => `${option.groupId}=${option.optionId}`).sort(), note.trim()]
       .join(':');
     const unitPriceInCents =
@@ -18,6 +25,7 @@ export class MockCartService {
     this.lines.update((current) => {
       const existing = current.find((line) => line.key === key);
       if (existing) {
+        if (existing.quantity >= this.maximumQuantity) return current;
         return current.map((line) =>
           line.key === key ? { ...line, quantity: line.quantity + 1 } : line,
         );
@@ -27,6 +35,7 @@ export class MockCartService {
   }
 
   setQuantity(key: string, quantity: number): void {
+    if (!Number.isFinite(quantity) || !Number.isInteger(quantity) || quantity > this.maximumQuantity) return;
     this.lines.update((current) => {
       if (quantity <= 0) return current.filter((line) => line.key !== key);
       return current.map((line) => (line.key === key ? { ...line, quantity } : line));

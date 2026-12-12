@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MockOrderService, MockLoyaltyService, LoyaltyTransaction, OrderSummary, PaymentStatus, OrderStatus, formatBRL } from '@raizes/data';
 import { RndAlert, RndButton, RndInput, RndStatusBadge, StatusTone } from '@raizes/ui';
 
@@ -6,7 +7,7 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
 
 @Component({
   selector: 'rnd-account-page',
-  imports: [RndAlert, RndButton, RndInput, RndStatusBadge],
+  imports: [RouterLink, RndAlert, RndButton, RndInput, RndStatusBadge],
   template: `
     <div class="page-heading"><div><p class="eyebrow">MINHA CONTA</p><h1>Olá, {{ profileName() }}</h1><p class="lead">Área de demonstração, sem login ou dados salvos.</p></div><rnd-status-badge tone="warning">Conta de exemplo</rnd-status-badge></div>
     <rnd-alert tone="warning"><strong>Perfil fictício.</strong> Alterações e preferências ficam só na memória desta página.</rnd-alert>
@@ -60,6 +61,7 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
                   <p class="history-card__payment">
                     Pagamento: {{ paymentLabel(order.paymentStatus) }}
                   </p>
+                  <a class="tracking-link" [routerLink]="['/pedidos', order.id]">Acompanhar pedido</a>
                 </div>
 
                 <div class="history-card__total">

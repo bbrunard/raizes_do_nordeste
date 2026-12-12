@@ -44,7 +44,7 @@ export class MockLoyaltyService {
   ): boolean {
     const account = this.getAccount(customerId);
 
-    if (!account || points <= 0) {
+    if (!account || !Number.isSafeInteger(points) || points <= 0) {
       return false;
     }
 
@@ -80,7 +80,7 @@ export class MockLoyaltyService {
   ): boolean {
     const account = this.getAccount(customerId);
 
-    if (!account || points <= 0 || account.balance < points) {
+    if (!account || !Number.isSafeInteger(points) || points <= 0 || account.balance < points) {
       return false;
     }
 

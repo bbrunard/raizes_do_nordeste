@@ -39,7 +39,7 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
                   </rnd-button>
                 </div>
               } @else {
-                <p class="resolved-note">Resposta demonstrativa registrada: {{ statusLabel(request.status).toLocaleLowerCase('pt-BR') }}.</p>
+                <p class="resolved-note">{{ request.status === 'declined' ? 'Item indisponível removido do total. Se houve pagamento aprovado, uma solicitação de estorno demonstrativo foi aberta.' : 'Resposta demonstrativa registrada: ' + statusLabel(request.status).toLocaleLowerCase('pt-BR') + '.' }}</p>
               }
             </article>
           }

@@ -25,7 +25,7 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
     @if (order(); as current) {
       <a class="back-link" routerLink="/cardapio">← Voltar ao cardápio</a>
       <div class="tracking-heading"><div><p class="eyebrow">ACOMPANHAMENTO</p><h1>Pedido {{ current.id }}</h1><p>Olá, {{ current.customerName }}. Veja as etapas deste pedido de demonstração.</p></div><rnd-status-badge [tone]="paymentTone(current.paymentStatus)">{{ paymentLabel(current.paymentStatus) }}</rnd-status-badge></div>
-      <rnd-alert class="demo-notice" tone="warning"><strong>Pedido de demonstração.</strong> A unidade não recebeu este pedido. O fluxo para na conferência do atendente.</rnd-alert>
+      <rnd-alert class="demo-notice" tone="warning"><strong>Pedido local de demonstração.</strong> Ele não foi enviado à unidade. A fila do Admin é independente e não sincroniza com o Customer.</rnd-alert>
       <section class="timeline-card" aria-labelledby="timeline-title">
         <h2 id="timeline-title">Etapas do pedido</h2>
         @if (current.status === 'cancelled') {

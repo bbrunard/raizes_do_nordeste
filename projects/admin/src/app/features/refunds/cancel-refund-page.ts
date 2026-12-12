@@ -34,10 +34,10 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
             <article class="refund-card"><div class="refund-card__heading"><div><span class="order-id">{{ order.id }}</span><h3>{{ order.customerName }}</h3></div><rnd-status-badge [tone]="refundTone(order)">{{ refundLabel(order.refundStatus) }}</rnd-status-badge></div>
               <p class="refund-copy">Pagamento: {{ paymentLabel(order.paymentStatus) }} · Pedido: {{ statusLabel(order.status) }}</p>
               @if (order.refundStatus === 'processing') { <p class="refund-copy">Escolha um resultado para esta simulação. O valor informado é cumulativo.</p> }
-              <div class="refund-card__footer"><span>Valor atual do pedido <strong>{{ format(order.totalInCents) }}</strong></span>
+              <div class="refund-card__footer"><span>Itens restantes <strong>{{ format(order.totalInCents) }}</strong></span><span>Pagamento simulado <strong>{{ format(order.paymentAmountInCents ?? order.totalInCents) }}</strong></span>
                 @if (order.refundStatus === 'requested' || order.refundStatus === 'partial') { <rnd-button (click)="beginRefund(order)">Iniciar análise</rnd-button> }
                 @if (order.refundStatus === 'processing') {
-                  <div class="refund-actions"><rnd-button size="compact" (click)="completeRefund(order, partialAmount(order))">Simular estorno parcial (50%)</rnd-button><rnd-button size="compact" variant="secondary" (click)="completeRefund(order, order.totalInCents)">Simular estorno total</rnd-button></div>
+                  <div class="refund-actions"><rnd-button size="compact" (click)="completeRefund(order, partialAmount(order))">Simular estorno parcial (50%)</rnd-button><rnd-button size="compact" variant="secondary" (click)="completeRefund(order, order.paymentAmountInCents ?? order.totalInCents)">Simular estorno total</rnd-button></div>
                 }
                 @if (order.refundStatus === 'partial' || order.refundStatus === 'refunded') { <span class="refund-amount">Estornado: {{ format(order.refundAmountInCents ?? 0) }}</span> }
               </div>
@@ -96,7 +96,7 @@ export class CancelRefundPage {
 
   protected partialAmount(order: AdminOrder): number {
   const alreadyRefunded = order.refundAmountInCents ?? 0;
-  const remaining = order.totalInCents - alreadyRefunded;
+  const remaining = (order.paymentAmountInCents ?? order.totalInCents) - alreadyRefunded;
 
   return alreadyRefunded + Math.max(1, Math.floor(remaining / 2));
   }
