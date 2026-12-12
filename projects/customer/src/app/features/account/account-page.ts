@@ -19,14 +19,82 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
       </nav>
       <section class="account-content" aria-live="polite">
         @if (activeSection() === 'profile') {
-          <div class="section-heading"><div><h2>Meu perfil</h2><p>Dados de demonstração para visualizar a tela.</p></div><rnd-button variant="secondary" size="compact" (click)="editing.update(value => !value)">{{ editing() ? 'Cancelar edição' : 'Editar perfil' }}</rnd-button></div>
-          @if (editing()) {
-            <div class="profile-fields"><div><label for="profile-name">Nome</label><rnd-input inputId="profile-name" [value]="profileName()" (input)="updateName($event)" /></div><div><label for="profile-email">E-mail de exemplo</label><rnd-input inputId="profile-email" type="email" value="cliente.demo@exemplo.invalid" [readOnly]="true" /></div><div><label for="profile-phone">Telefone</label><rnd-input inputId="profile-phone" value="(00) 00000-0000" [readOnly]="true" /></div></div>
-            <rnd-button (click)="saveProfile()">Salvar nesta página</rnd-button>
-          } @else {
-            <dl class="profile-details"><div><dt>Nome</dt><dd>{{ profileName() }}</dd></div><div><dt>E-mail</dt><dd>cliente.demo&#64;exemplo.invalid</dd></div><div><dt>Telefone</dt><dd>(00) 00000-0000</dd></div></dl>
+          <div class="section-heading">
+          <div>
+            <h2>Meu perfil</h2>
+            <p>Dados de demonstração para visualizar a tela.</p>
+          </div>
+
+          @if (!editing()) {
+            <rnd-button
+              variant="secondary"
+              size="compact"
+              (click)="startEditing()"
+            >
+              Editar perfil
+            </rnd-button>
           }
+        </div>
+          @if (editing()) {
+          <div class="profile-fields">
+            <div>
+              <label for="profile-name">Nome</label>
+              <rnd-input
+                inputId="profile-name"
+                [value]="editingName()"
+                (input)="updateName($event)"
+              />
+            </div>
+
+            <div>
+              <label for="profile-email">E-mail de exemplo</label>
+              <rnd-input
+                inputId="profile-email"
+                type="email"
+                value="cliente.demo@exemplo.invalid"
+                [readOnly]="true"
+              />
+            </div>
+
+            <div>
+              <label for="profile-phone">Telefone</label>
+              <rnd-input
+                inputId="profile-phone"
+                value="(00) 00000-0000"
+                [readOnly]="true"
+              />
+            </div>
+          </div>
+
+          <div class="profile-actions">
+            <rnd-button
+              variant="secondary"
+              (click)="cancelEditing()"
+            >
+              Cancelar
+            </rnd-button>
+
+            <rnd-button (click)="saveProfile()">
+              Salvar alterações
+            </rnd-button>
+          </div>
+        } @else {
+          <dl class="profile-details">
+            <div>
+              <dt>Nome</dt>
+              <dd>{{ profileName() }}</dd>
+            </div>
+            <div>
+              <dt>E-mail</dt>
+              <dd>cliente.demo&#64;exemplo.invalid</dd>
+            </div>
+            <div>
+              <dt>Telefone</dt>
+              <dd>(00) 00000-0000</dd>
+            </div>
+          </dl>
         }
+      }
         
         @if (activeSection() === 'orders') {
           <div class="section-heading">
@@ -196,6 +264,7 @@ export class AccountPage {
   protected readonly activeSection = signal<AccountSection>('profile');
   protected readonly editing = signal(false);
   protected readonly profileName = signal('Cliente de demonstração');
+  protected readonly editingName = signal('');
   protected readonly personalization = signal(false);
   protected readonly marketing = signal(false);
   protected readonly privacyMessage = computed(() => `Preferências locais: personalização ${this.personalization() ? 'ativa' : 'inativa'}; marketing ${this.marketing() ? 'ativo' : 'inativo'}.`);
@@ -207,18 +276,41 @@ export class AccountPage {
   ];
   protected readonly format = formatBRL;
 
-  protected updateName(event: Event): void {
-    this.profileName.set((event.target as HTMLInputElement).value);
+  
+  protected startEditing(): void {
+  this.editingName.set(this.profileName());
+  this.editing.set(true);
   }
 
-  protected updatePreference(event: Event, preference: 'personalization' | 'marketing'): void {
-    const checked = (event.target as HTMLInputElement).checked;
-    if (preference === 'personalization') this.personalization.set(checked);
-    else this.marketing.set(checked);
+  protected updateName(event: Event): void {
+  this.editingName.set((event.target as HTMLInputElement).value);
+  }
+
+  protected cancelEditing(): void {
+  this.editingName.set(this.profileName());
+  this.editing.set(false);
   }
 
   protected saveProfile(): void {
+    const name = this.editingName().trim();
+
+    if (!name) return;
+
+    this.profileName.set(name);
     this.editing.set(false);
+  }
+
+  protected updatePreference(
+    event: Event,
+    preference: 'personalization' | 'marketing'
+  ): void {
+    const checked = (event.target as HTMLInputElement).checked;
+
+    if (preference === 'personalization') {
+      this.personalization.set(checked);
+    } else {
+      this.marketing.set(checked);
+    }
   }
 
   protected statusLabel(order: OrderSummary): string {
