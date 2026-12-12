@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 # Angular specific
 /dist/
 /out-tsc/
@@ -26,6 +27,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 =======
+=======
+>>>>>>> 55b2e60d07d2ae44b5abdbc7938173264769eed4
 # See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
 # Compiled output
@@ -70,4 +73,7 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+<<<<<<< HEAD
 >>>>>>> 55b2e60 (feat: adiciona v.1 do projeto base)
+=======
+>>>>>>> 55b2e60d07d2ae44b5abdbc7938173264769eed4
