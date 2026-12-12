@@ -14,6 +14,5 @@ export class App {
     { label: 'Início', path: '/', ready: true },
     { label: 'Cardápio', path: '/cardapio', ready: true },
     { label: 'Unidades', path: '/unidades', ready: true },
-    { label: 'Carrinho', path: '/carrinho', ready: true },
   ];
 }
