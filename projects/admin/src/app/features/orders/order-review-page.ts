@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminOrder, MockAdminOrderService, formatBRL } from '@raizes/data';
 import { RndButton, RndStatusBadge } from '@raizes/ui';
@@ -35,6 +35,60 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
         <ul class="payment-list">@for (order of service.waitingForPayment(); track order.id) { <li><span><strong>{{ order.id }}</strong> · {{ order.customerName }}</span><rnd-status-badge tone="warning">{{ paymentStatusLabel(order.paymentStatus) }}</rnd-status-badge></li> }</ul>
       } @else { <p class="no-pending">Não há pagamentos em verificação neste momento.</p> }
     </section>
+    <section class="pickup-section" aria-labelledby="pickup-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="pickup-title">Prontos para retirada</h2>
+      <p>
+        Confirme a entrega ao cliente para concluir o pedido.
+      </p>
+    </div>
+
+    <span class="count">
+      {{ readyForPickup().length }}
+    </span>
+  </div>
+
+    @if (readyForPickup().length) {
+      <div class="order-list">
+        @for (order of readyForPickup(); track order.id) {
+          <article class="order-card">
+            <div class="order-card__heading">
+              <div>
+                <p class="order-id">{{ order.id }}</p>
+                <h3>{{ order.customerName }}</h3>
+              </div>
+
+              <rnd-status-badge tone="success">
+                Pronto para retirada
+              </rnd-status-badge>
+            </div>
+
+            <div class="order-card__footer">
+              <span class="total-label">
+                Total demonstrativo
+                <strong>{{ format(order.totalInCents) }}</strong>
+              </span>
+
+              <rnd-button
+                (click)="confirmPickup(order)"
+              >
+                Confirmar retirada
+              </rnd-button>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <h3>Nenhum pedido aguardando retirada</h3>
+        <p>
+          Os pedidos marcados como prontos pela cozinha
+          aparecerão aqui.
+        </p>
+      </div>
+    }
+  </section>
     <a class="kitchen-link" routerLink="/cozinha">Abrir fila da cozinha <span aria-hidden="true">→</span></a>
   `,
   styleUrl: './order-review-page.scss',
@@ -43,6 +97,24 @@ export class OrderReviewPage {
   protected readonly service = inject(MockAdminOrderService);
   protected readonly feedback = signal('');
   protected readonly format = formatBRL;
+  protected readonly readyForPickup = computed(() =>
+  this.service.kitchenQueue().filter(
+    order => order.status === 'ready'
+  )
+);
+
+  protected confirmPickup(order: AdminOrder): void {
+  const confirmed = this.service.confirmPickup(
+    order.id,
+    'attendant'
+  );
+
+  this.feedback.set(
+    confirmed
+      ? `${order.id}: retirada registrada com sucesso.`
+      : 'Não foi possível confirmar a retirada. Verifique o status do pedido.'
+  );
+}
 
   protected optionSummary(item: NonNullable<AdminOrder['items']>[number]): string {
     return item.selectedOptions.map((option) => option.optionName).join(', ');

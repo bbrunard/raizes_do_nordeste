@@ -1,7 +1,8 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { SAMPLE_PRODUCTS } from './mock-catalog.service';
 import { AdminOrder, AdminRole, AuditEvent, CartLine, OrderStatus, PaymentStatus, RefundStatus, SubstitutionStatus } from './models';
 import { DEMONSTRATION_LOCATIONS } from './mock-location.service';
+import { MockLoyaltyService } from './mock-loyalty.service';
 
 function sampleLine(productIndex: number, quantity: number): CartLine {
   const product = SAMPLE_PRODUCTS[productIndex];
@@ -26,6 +27,7 @@ function sampleLine(productIndex: number, quantity: number): CartLine {
   };
 }
 
+
 function seedOrder(
   id: string,
   status: OrderStatus,
@@ -35,11 +37,13 @@ function seedOrder(
   minutesAgo: number,
   refundStatus: AdminOrder['refundStatus'] = 'none',
   substitution?: AdminOrder['substitution'],
+  customerId?: string,
 ): AdminOrder {
   return {
     id,
     status,
     paymentStatus,
+    customerId,
     paymentMethod: 'pix',
     fulfillmentType: 'pickup',
     storeLocation: DEMONSTRATION_LOCATIONS[0],
@@ -71,7 +75,17 @@ const DEMO_ADMIN_ORDERS: readonly AdminOrder[] = [
     status: 'pending',
   }),
   seedOrder('RN-DEMO-204', 'preparing', 'approved', 'Caio (demonstração)', [sampleLine(1, 2)], 18),
-  seedOrder('RN-DEMO-205', 'ready', 'approved', 'Luiza (demonstração)', [sampleLine(0, 1), sampleLine(3, 1)], 28),
+  seedOrder(
+  'RN-DEMO-205',
+  'ready',
+  'approved',
+  'Luiza (demonstração)',
+  [sampleLine(0, 1), sampleLine(3, 1)],
+  28,
+  'none',
+  undefined,
+  'demo-customer-001',
+),
   seedOrder('RN-DEMO-206', 'cancelled', 'approved', 'Rafa (demonstração)', [sampleLine(2, 2)], 46, 'requested'),
 ];
 
@@ -88,6 +102,7 @@ const ALLOWED_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>>
 export class MockAdminOrderService {
   readonly orders = signal<readonly AdminOrder[]>(DEMO_ADMIN_ORDERS);
   readonly auditEvents = signal<readonly AuditEvent[]>([]);
+  readonly loyaltyService = inject(MockLoyaltyService);
   readonly waitingForReview = computed(() =>
   this.orders().filter((order) =>
     order.status === 'awaiting_review' &&
@@ -116,9 +131,12 @@ export class MockAdminOrderService {
     if (!order) return false;
 
     // A cozinha só pode iniciar ou finalizar o preparo.
-    if (!['confirmed', 'preparing'].includes(order.status)) {
-      return false;
-    }
+    if (
+        !order ||
+        !['confirmed', 'preparing'].includes(order.status)
+      ) {
+        return false;
+      }
 
     const next = ALLOWED_TRANSITIONS[order.status][0];
 
@@ -135,25 +153,47 @@ export class MockAdminOrderService {
   }
 
     registerPickup(
-    orderId: string,
-    actorRole: AdminRole = 'attendant',
-  ): boolean {
-    const order = this.findById(orderId);
+  orderId: string,
+  actorRole: AdminRole = 'attendant',
+): boolean {
+  return this.confirmPickup(orderId, actorRole);
+}
 
-    // Só é possível registrar retirada de pedidos prontos.
-    if (!order || order.status !== 'ready') {
-      return false;
-    }
+confirmPickup(
+  orderId: string,
+  actorRole: AdminRole = 'attendant',
+): boolean {
+  const order = this.findById(orderId);
 
-    this.updateStatus(
-      orderId,
-      'completed',
-      actorRole,
-      'Retirada do pedido confirmada',
-    );
-
-    return true;
+  if (!order || order.status !== 'ready') {
+    return false;
   }
+
+  if (actorRole !== 'attendant') {
+    return false;
+  }
+
+  this.updateStatus(
+    orderId,
+    'completed',
+    actorRole,
+    'Retirada do pedido confirmada',
+  );
+
+  if (order.customerId) {
+    const points = Math.floor(order.totalInCents / 100);
+
+    if (points > 0) {
+      this.loyaltyService.creditForCompletedOrder(
+        order.customerId,
+        order.id,
+        points,
+      );
+    }
+  }
+
+  return true;
+}
 
   cancelOrder(orderId: string, actorRole: AdminRole = 'manager'): boolean {
     const order = this.findById(orderId);

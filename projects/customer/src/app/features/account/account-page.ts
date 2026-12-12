@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MockOrderService, OrderSummary, PaymentStatus, OrderStatus, formatBRL } from '@raizes/data';
+import { MockOrderService, MockLoyaltyService, LoyaltyTransaction, OrderSummary, PaymentStatus, OrderStatus, formatBRL } from '@raizes/data';
 import { RndAlert, RndButton, RndInput, RndStatusBadge, StatusTone } from '@raizes/ui';
 
 type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
@@ -82,9 +82,81 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
       }
 
         @if (activeSection() === 'loyalty') {
-          <div class="section-heading"><div><h2>Programa de fidelidade</h2><p>Pontos e regras são valores de exemplo.</p></div><rnd-status-badge tone="info">Demonstração</rnd-status-badge></div>
-          <div class="points-card"><span>SEU SALDO ILUSTRATIVO</span><strong>425 <small>pontos</small></strong><p>Faltam 75 pontos para o próximo benefício fictício.</p><div class="progress-track" role="progressbar" aria-label="Progresso até o benefício demonstrativo" aria-valuemin="0" aria-valuemax="500" aria-valuenow="425"><span></span></div></div>
-          <h3 class="subheading">Atividade nesta conta</h3><div class="empty-state"><p>O histórico de pontos será conectado depois da definição das regras do programa.</p></div>
+          <div class="section-heading">
+            <div>
+              <h2>Programa de fidelidade</h2>
+              <p>Acompanhe seus pontos e suas movimentações.</p>
+            </div>
+            <rnd-status-badge tone="info">Demonstração</rnd-status-badge>
+          </div>
+
+          <div class="points-card">
+            <span>SEU SALDO DE PONTOS</span>
+
+            <strong>
+              {{ loyaltyBalance() }}
+              <small>pontos</small>
+            </strong>
+
+            @if (pointsUntilReward() > 0) {
+              <p>
+                Faltam {{ pointsUntilReward() }} pontos
+                para o próximo benefício demonstrativo.
+              </p>
+            } @else {
+              <p>Você alcançou a meta demonstrativa de pontos!</p>
+            }
+
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-label="Progresso até o benefício demonstrativo"
+              aria-valuemin="0"
+              aria-valuemax="500"
+              [attr.aria-valuenow]="loyaltyBalance()"
+            >
+              <span [style.width.%]="loyaltyProgress()"></span>
+            </div>
+          </div>
+
+          <h3 class="subheading">Histórico de pontos</h3>
+
+          @if (loyaltyTransactions().length > 0) {
+            <div class="history-list">
+              @for (
+                transaction of loyaltyTransactions();
+                track transaction.id
+              ) {
+                <article>
+                  <div>
+                    <span class="order-id">
+                      {{ transaction.id }}
+                    </span>
+
+                    <h3>{{ transaction.description }}</h3>
+
+                    <p>{{ dateLabel(transaction.createdAt) }}</p>
+                  </div>
+
+                  <strong
+                    [class.points-credit]="transaction.type === 'credit'"
+                    [class.points-debit]="transaction.type === 'debit'"
+                  >
+                    {{ transaction.type === 'credit' ? '+' : '-' }}
+                    {{ transaction.points }} pts
+                  </strong>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="empty-state">
+              <h3>Nenhuma movimentação registrada</h3>
+              <p>
+                Quando houver créditos ou resgates de pontos,
+                as movimentações aparecerão aqui.
+              </p>
+            </div>
+          }
         }
         @if (activeSection() === 'privacy') {
           <div class="section-heading"><div><h2>Privacidade e comunicação</h2><p>Preferências locais, sem envio de dados.</p></div></div>
@@ -102,6 +174,23 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
 })
 export class AccountPage {
   protected readonly orders = inject(MockOrderService);
+  protected readonly loyalty = inject(MockLoyaltyService);
+  protected readonly customerId = 'demo-customer-001';
+  protected readonly loyaltyAccount = computed(() =>
+    this.loyalty.getAccount(this.customerId)
+  );
+  protected readonly loyaltyBalance = computed(() =>
+    this.loyaltyAccount()?.balance ?? 0
+  );
+  protected readonly loyaltyTransactions = computed(() =>
+    this.loyaltyAccount()?.transactions ?? []
+  );
+  protected readonly loyaltyProgress = computed(() =>
+    Math.min((this.loyaltyBalance() / 500) * 100, 100)
+  );
+  protected readonly pointsUntilReward = computed(() =>
+    Math.max(500 - this.loyaltyBalance(), 0)
+  );
   protected readonly activeSection = signal<AccountSection>('profile');
   protected readonly editing = signal(false);
   protected readonly profileName = signal('Cliente de demonstração');

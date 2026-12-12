@@ -64,6 +64,7 @@ export interface DeliveryAddress {
 
 export interface OrderSummary {
   readonly id: string;
+  readonly customerId?: string;
   readonly status: OrderStatus;
   readonly paymentStatus: PaymentStatus;
   readonly paymentMethod?: PaymentMethod;
@@ -117,4 +118,22 @@ export interface StoreLocation {
   readonly deliveryFeeInCents: number;
   readonly pickupEstimateMinutes: number;
   readonly deliveryEstimateMinutes: number;
+}
+
+export type LoyaltyTransactionType = 'credit' | 'debit';
+
+export interface LoyaltyTransaction {
+  readonly id: string;
+  readonly customerId: string;
+  readonly orderId?: string;
+  readonly points: number;
+  readonly type: LoyaltyTransactionType;
+  readonly description: string;
+  readonly createdAt: string;
+}
+
+export interface LoyaltyAccount {
+  readonly customerId: string;
+  readonly balance: number;
+  readonly transactions: readonly LoyaltyTransaction[];
 }
