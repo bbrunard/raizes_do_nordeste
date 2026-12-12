@@ -9,7 +9,7 @@ import {
   MockLoyaltyService,
   MockOrderService,
   SAMPLE_PRODUCTS,
-} from '@raizes/data';
+} from '../../../data/src/public-api';
 
 function sampleCartLine(): CartLine {
   const product = SAMPLE_PRODUCTS[0];
@@ -46,7 +46,9 @@ describe('regras locais da Rede Raízes', () => {
 
     expect(service.recordSubstitutionDecision(original.id, 'declined')).toBe(true);
     const updated = service.findById(original.id) as AdminOrder;
-    expect(updated.items?.some((item) => item.product.name === 'Tapioca de queijo coalho')).toBe(false);
+    expect(updated.items?.some((item) => item.product.name === 'Tapioca de queijo coalho')).toBe(
+      false,
+    );
     expect(updated.totalInCents).toBeLessThan(oldTotal);
     expect(updated.paymentAmountInCents).toBe(oldTotal);
     expect(updated.refundStatus).toBe('requested');
@@ -111,8 +113,14 @@ describe('regras locais da Rede Raízes', () => {
   it('registra pagamento simulado e bloqueia nova tentativa enquanto inconclusivo', () => {
     const orders = TestBed.inject(MockOrderService);
     const order = orders.create(
-      'Cliente demo', 'cliente@exemplo.invalid', '', 'pix', 1800,
-      [sampleCartLine()], DEMONSTRATION_LOCATIONS[0], 'pickup',
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      1800,
+      [sampleCartLine()],
+      DEMONSTRATION_LOCATIONS[0],
+      'pickup',
     );
     expect(orders.simulatePayment(order.id, 'inconclusive')).toBe(true);
     expect(orders.simulatePayment(order.id, 'approved')).toBe(false);
@@ -120,8 +128,14 @@ describe('regras locais da Rede Raízes', () => {
     expect(orders.findById(order.id)?.paymentStatus).toBe('approved');
     expect(orders.resolveInconclusivePayment(order.id, 'declined')).toBe(false);
     const declined = orders.create(
-      'Cliente demo', 'cliente@exemplo.invalid', '', 'pix', 1800,
-      [sampleCartLine()], DEMONSTRATION_LOCATIONS[0], 'pickup',
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      1800,
+      [sampleCartLine()],
+      DEMONSTRATION_LOCATIONS[0],
+      'pickup',
     );
     expect(orders.simulatePayment(declined.id, 'declined')).toBe(true);
     expect(orders.simulatePayment(declined.id, 'approved')).toBe(true);
@@ -130,8 +144,30 @@ describe('regras locais da Rede Raízes', () => {
 
   it('rejeita pedido sem itens e valor total incompatível', () => {
     const orders = TestBed.inject(MockOrderService);
-    expect(() => orders.create('Cliente demo', 'cliente@exemplo.invalid', '', 'pix', 0, [], DEMONSTRATION_LOCATIONS[0], 'pickup')).toThrow();
-    expect(() => orders.create('Cliente demo', 'cliente@exemplo.invalid', '', 'pix', 1900, [sampleCartLine()], DEMONSTRATION_LOCATIONS[0], 'pickup')).toThrow();
+    expect(() =>
+      orders.create(
+        'Cliente demo',
+        'cliente@exemplo.invalid',
+        '',
+        'pix',
+        0,
+        [],
+        DEMONSTRATION_LOCATIONS[0],
+        'pickup',
+      ),
+    ).toThrow();
+    expect(() =>
+      orders.create(
+        'Cliente demo',
+        'cliente@exemplo.invalid',
+        '',
+        'pix',
+        1900,
+        [sampleCartLine()],
+        DEMONSTRATION_LOCATIONS[0],
+        'pickup',
+      ),
+    ).toThrow();
     expect(orders.orders()).toHaveLength(0);
   });
 });

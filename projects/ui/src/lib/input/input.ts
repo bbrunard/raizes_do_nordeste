@@ -19,7 +19,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       [attr.aria-invalid]="invalid() ? 'true' : null"
       [value]="value()"
       (input)="handleInput($event)"
-      (blur)="onTouched()" />
+      (blur)="onTouched()"
+    />
   `,
   styleUrl: './input.scss',
   providers: [

@@ -1,5 +1,13 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { CartLine, DeliveryAddress, FulfillmentType, OrderSummary, PaymentMethod, PaymentStatus, StoreLocation } from './models';
+import {
+  CartLine,
+  DeliveryAddress,
+  FulfillmentType,
+  OrderSummary,
+  PaymentMethod,
+  PaymentStatus,
+  StoreLocation,
+} from './models';
 
 @Injectable({ providedIn: 'root' })
 export class MockOrderService {
@@ -29,13 +37,22 @@ export class MockOrderService {
       totalInCents <= 0 ||
       totalInCents !== expectedTotalInCents ||
       items.length === 0 ||
-      items.some((item) =>
-        !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 99 ||
-        !Number.isSafeInteger(item.unitPriceInCents) || item.unitPriceInCents < 0
+      items.some(
+        (item) =>
+          !Number.isSafeInteger(item.quantity) ||
+          item.quantity < 1 ||
+          item.quantity > 99 ||
+          !Number.isSafeInteger(item.unitPriceInCents) ||
+          item.unitPriceInCents < 0,
       ) ||
-      (fulfillmentType === 'delivery' && (!storeLocation.deliveryAvailable || !deliveryAddress?.street.trim() || !deliveryAddress.number.trim() || !deliveryAddress.neighborhood.trim())) ||
+      (fulfillmentType === 'delivery' &&
+        (!storeLocation.deliveryAvailable ||
+          !deliveryAddress?.street.trim() ||
+          !deliveryAddress.number.trim() ||
+          !deliveryAddress.neighborhood.trim())) ||
       (fulfillmentType === 'pickup' && !storeLocation.pickupAvailable)
-    ) throw new Error('Dados inválidos para criar o pedido demonstrativo.');
+    )
+      throw new Error('Dados inválidos para criar o pedido demonstrativo.');
     const order: OrderSummary = {
       id: `RN-DEMO-${this.sequence++}`,
       customerName: customerName.trim(),

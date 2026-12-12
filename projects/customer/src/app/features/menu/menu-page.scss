@@ -1,4 +1,3 @@
-
 :host {
   display: block;
   width: min(100% - 3rem, 1440px);
@@ -425,7 +424,11 @@
    CARRINHO VAZIO
 ======================================== */
 
-.empty-cart { padding-block: 1.5rem; color: var(--color-text-muted); text-align: center; }
+.empty-cart {
+  padding-block: 1.5rem;
+  color: var(--color-text-muted);
+  text-align: center;
+}
 
 /* ========================================
    ACESSIBILIDADE

@@ -11,7 +11,8 @@ export type ButtonSize = 'compact' | 'regular' | 'large';
       [class]="'button button--' + variant + ' button--' + size"
       [type]="type"
       [disabled]="disabled || loading"
-      [attr.aria-busy]="loading ? 'true' : null">
+      [attr.aria-busy]="loading ? 'true' : null"
+    >
       @if (loading) {
         <span class="button__spinner" aria-hidden="true"></span>
       }

@@ -9,19 +9,19 @@ import { RndStatusBadge, StatusTone } from '../status-badge/status-badge';
   template: `
     <article class="product-card">
       <div class="product-card__image">
-      @if (imageUrl) {
-        <img
-          class="product-card__photo"
-          [src]="imageUrl"
-          [alt]="imageAlt || title"
-          loading="lazy"
-        />
-      } @else {
-        <span class="product-card__mark" aria-hidden="true">RN</span>
-      }
+        @if (imageUrl) {
+          <img
+            class="product-card__photo"
+            [src]="imageUrl"
+            [alt]="imageAlt || title"
+            loading="lazy"
+          />
+        } @else {
+          <span class="product-card__mark" aria-hidden="true">RN</span>
+        }
 
-      <span class="product-card__category">{{ category }}</span>
-    </div>
+        <span class="product-card__category">{{ category }}</span>
+      </div>
       <div class="product-card__body">
         <div class="product-card__heading">
           <h2>{{ title }}</h2>
@@ -34,7 +34,9 @@ import { RndStatusBadge, StatusTone } from '../status-badge/status-badge';
             @if (detailsHref) {
               <a class="product-card__details" [routerLink]="detailsHref">{{ actionLabel }}</a>
             } @else {
-              <rnd-button size="compact" [disabled]="!canAdd" (click)="add.emit()">{{ actionLabel }}</rnd-button>
+              <rnd-button size="compact" [disabled]="!canAdd" (click)="add.emit()">{{
+                actionLabel
+              }}</rnd-button>
             }
           </div>
         </div>

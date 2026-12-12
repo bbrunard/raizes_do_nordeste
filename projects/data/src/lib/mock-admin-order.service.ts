@@ -1,6 +1,15 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { SAMPLE_PRODUCTS } from './mock-catalog.service';
-import { AdminOrder, AdminRole, AuditEvent, CartLine, OrderStatus, PaymentStatus, RefundStatus, SubstitutionStatus } from './models';
+import {
+  AdminOrder,
+  AdminRole,
+  AuditEvent,
+  CartLine,
+  OrderStatus,
+  PaymentStatus,
+  RefundStatus,
+  SubstitutionStatus,
+} from './models';
 import { DEMONSTRATION_LOCATIONS } from './mock-location.service';
 import { MockLoyaltyService } from './mock-loyalty.service';
 
@@ -8,25 +17,29 @@ function sampleLine(productIndex: number, quantity: number): CartLine {
   const product = SAMPLE_PRODUCTS[productIndex];
   const requiredGroup = product.modifierGroups?.find((group) => group.required);
   const defaultOption = requiredGroup?.options[0];
-  const selectedOptions = requiredGroup && defaultOption
-    ? [{
-        groupId: requiredGroup.id,
-        groupName: requiredGroup.name,
-        optionId: defaultOption.id,
-        optionName: defaultOption.name,
-        additionalPriceInCents: defaultOption.additionalPriceInCents,
-      }]
-    : [];
+  const selectedOptions =
+    requiredGroup && defaultOption
+      ? [
+          {
+            groupId: requiredGroup.id,
+            groupName: requiredGroup.name,
+            optionId: defaultOption.id,
+            optionName: defaultOption.name,
+            additionalPriceInCents: defaultOption.additionalPriceInCents,
+          },
+        ]
+      : [];
   return {
     key: `seed-${product.id}`,
     product,
     selectedOptions,
     note: '',
     quantity,
-    unitPriceInCents: (product.priceInCents ?? 0) + selectedOptions.reduce((sum, option) => sum + option.additionalPriceInCents, 0),
+    unitPriceInCents:
+      (product.priceInCents ?? 0) +
+      selectedOptions.reduce((sum, option) => sum + option.additionalPriceInCents, 0),
   };
 }
-
 
 function seedOrder(
   id: string,
@@ -51,43 +64,93 @@ function seedOrder(
     createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     items,
     totalInCents: items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0),
-    paymentAmountInCents: items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0),
+    paymentAmountInCents: items.reduce(
+      (sum, item) => sum + item.unitPriceInCents * item.quantity,
+      0,
+    ),
     refundStatus,
     substitution,
   };
 }
 
 const DEMO_ADMIN_ORDERS: readonly AdminOrder[] = [
-  seedOrder('RN-DEMO-201', 'awaiting_review', 'approved', 'Ana (demonstração)', [sampleLine(1, 1), sampleLine(2, 2)], 4),
-  seedOrder('RN-DEMO-202', 'awaiting_review', 'processing', 'João (demonstração)', [sampleLine(0, 1)], 2),
-  seedOrder('RN-DEMO-208', 'awaiting_review', 'inconclusive', 'Lia (demonstração)', [sampleLine(3, 1)], 3),
-  seedOrder('RN-DEMO-203', 'awaiting_review', 'approved', 'Marina (demonstração)', [sampleLine(4, 1), sampleLine(5, 1)], 12, 'none', {
-    originalProductName: 'Tapioca de queijo coalho',
-    suggestedProductName: 'Tapioca de coco',
-    priceDifferenceInCents: -200,
-    reason: 'Item original indisponível · cenário demonstrativo',
-    status: 'pending',
-  }),
-  seedOrder('RN-DEMO-207', 'awaiting_review', 'approved', 'Bia (demonstração)', [sampleLine(4, 1)], 10, 'none', {
-    originalProductName: 'Tapioca de queijo coalho',
-    suggestedProductName: 'Tapioca especial com queijo coalho',
-    priceDifferenceInCents: 400,
-    reason: 'Substituição de item indisponível · autorização obrigatória no cenário real',
-    status: 'pending',
-  }),
+  seedOrder(
+    'RN-DEMO-201',
+    'awaiting_review',
+    'approved',
+    'Ana (demonstração)',
+    [sampleLine(1, 1), sampleLine(2, 2)],
+    4,
+  ),
+  seedOrder(
+    'RN-DEMO-202',
+    'awaiting_review',
+    'processing',
+    'João (demonstração)',
+    [sampleLine(0, 1)],
+    2,
+  ),
+  seedOrder(
+    'RN-DEMO-208',
+    'awaiting_review',
+    'inconclusive',
+    'Lia (demonstração)',
+    [sampleLine(3, 1)],
+    3,
+  ),
+  seedOrder(
+    'RN-DEMO-203',
+    'awaiting_review',
+    'approved',
+    'Marina (demonstração)',
+    [sampleLine(4, 1), sampleLine(5, 1)],
+    12,
+    'none',
+    {
+      originalProductName: 'Tapioca de queijo coalho',
+      suggestedProductName: 'Tapioca de coco',
+      priceDifferenceInCents: -200,
+      reason: 'Item original indisponível · cenário demonstrativo',
+      status: 'pending',
+    },
+  ),
+  seedOrder(
+    'RN-DEMO-207',
+    'awaiting_review',
+    'approved',
+    'Bia (demonstração)',
+    [sampleLine(4, 1)],
+    10,
+    'none',
+    {
+      originalProductName: 'Tapioca de queijo coalho',
+      suggestedProductName: 'Tapioca especial com queijo coalho',
+      priceDifferenceInCents: 400,
+      reason: 'Substituição de item indisponível · autorização obrigatória no cenário real',
+      status: 'pending',
+    },
+  ),
   seedOrder('RN-DEMO-204', 'preparing', 'approved', 'Caio (demonstração)', [sampleLine(1, 2)], 18),
   seedOrder(
-  'RN-DEMO-205',
-  'ready',
-  'approved',
-  'Luiza (demonstração)',
-  [sampleLine(0, 1), sampleLine(3, 1)],
-  28,
-  'none',
-  undefined,
-  'demo-customer-001',
-),
-  seedOrder('RN-DEMO-206', 'cancelled', 'approved', 'Rafa (demonstração)', [sampleLine(2, 2)], 46, 'requested'),
+    'RN-DEMO-205',
+    'ready',
+    'approved',
+    'Luiza (demonstração)',
+    [sampleLine(0, 1), sampleLine(3, 1)],
+    28,
+    'none',
+    undefined,
+    'demo-customer-001',
+  ),
+  seedOrder(
+    'RN-DEMO-206',
+    'cancelled',
+    'approved',
+    'Rafa (demonstração)',
+    [sampleLine(2, 2)],
+    46,
+    'requested',
+  ),
 ];
 
 const ALLOWED_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
@@ -105,14 +168,19 @@ export class MockAdminOrderService {
   readonly auditEvents = signal<readonly AuditEvent[]>([]);
   readonly loyaltyService = inject(MockLoyaltyService);
   readonly waitingForReview = computed(() =>
-  this.orders().filter((order) =>
-    order.status === 'awaiting_review' &&
-    order.paymentStatus === 'approved' &&
-    (!order.substitution || order.substitution.status !== 'pending')
-  ),
-);
+    this.orders().filter(
+      (order) =>
+        order.status === 'awaiting_review' &&
+        order.paymentStatus === 'approved' &&
+        (!order.substitution || order.substitution.status !== 'pending'),
+    ),
+  );
   readonly waitingForPayment = computed(() =>
-    this.orders().filter((order) => order.status === 'awaiting_review' && ['processing', 'inconclusive'].includes(order.paymentStatus)),
+    this.orders().filter(
+      (order) =>
+        order.status === 'awaiting_review' &&
+        ['processing', 'inconclusive'].includes(order.paymentStatus),
+    ),
   );
   readonly kitchenQueue = computed(() =>
     this.orders().filter((order) => ['confirmed', 'preparing', 'ready'].includes(order.status)),
@@ -127,12 +195,13 @@ export class MockAdminOrderService {
       order.status !== 'awaiting_review' ||
       order.paymentStatus !== 'approved' ||
       (order.substitution && order.substitution.status === 'pending')
-    ) return false;
+    )
+      return false;
     this.updateStatus(orderId, 'confirmed', actorRole, 'Pedido conferido e enviado à cozinha');
     return true;
   }
 
-    advanceKitchen(orderId: string, actorRole: AdminRole = 'kitchen'): boolean {
+  advanceKitchen(orderId: string, actorRole: AdminRole = 'kitchen'): boolean {
     const order = this.findById(orderId);
 
     if (!order || !['kitchen', 'manager', 'network_admin'].includes(actorRole)) return false;
@@ -144,96 +213,86 @@ export class MockAdminOrderService {
 
     if (!next) return false;
 
-    this.updateStatus(
-      orderId,
-      next,
-      actorRole,
-      this.transitionLabel(next),
-    );
+    this.updateStatus(orderId, next, actorRole, this.transitionLabel(next));
 
     return true;
   }
 
-    registerPickup(
-  orderId: string,
-  actorRole: AdminRole = 'attendant',
-): boolean {
-  return this.confirmPickup(orderId, actorRole);
-}
-
-confirmPickup(
-  orderId: string,
-  actorRole: AdminRole = 'attendant',
-): boolean {
-  const order = this.findById(orderId);
-
-  if (!order || order.status !== 'ready') {
-    return false;
+  registerPickup(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
+    return this.confirmPickup(orderId, actorRole);
   }
 
-  if (actorRole !== 'attendant') {
-    return false;
-  }
+  confirmPickup(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
+    const order = this.findById(orderId);
 
-  this.updateStatus(
-    orderId,
-    'completed',
-    actorRole,
-    'Retirada do pedido confirmada',
-  );
-
-  if (order.customerId) {
-    const points = Math.floor(order.totalInCents / 100);
-
-    if (points > 0) {
-      this.loyaltyService.creditForCompletedOrder(
-        order.customerId,
-        order.id,
-        points,
-      );
+    if (!order || order.status !== 'ready') {
+      return false;
     }
-  }
 
-  return true;
-}
+    if (actorRole !== 'attendant') {
+      return false;
+    }
+
+    this.updateStatus(orderId, 'completed', actorRole, 'Retirada do pedido confirmada');
+
+    if (order.customerId) {
+      const points = Math.floor(order.totalInCents / 100);
+
+      if (points > 0) {
+        this.loyaltyService.creditForCompletedOrder(order.customerId, order.id, points);
+      }
+    }
+
+    return true;
+  }
 
   cancelOrder(orderId: string, actorRole: AdminRole = 'manager'): boolean {
     const order = this.findById(orderId);
-    if (!order || !['manager', 'network_admin'].includes(actorRole) || ['completed', 'cancelled'].includes(order.status)) return false;
-    this.orders.update((current) => current.map((item) => item.id === orderId
-      ? {
-          ...item,
-          status: 'cancelled' as const,
-          refundStatus: item.paymentStatus === 'approved' ? 'requested' as const : item.refundStatus,
-          refundAmountInCents: item.paymentStatus === 'approved' ? 0 : item.refundAmountInCents,
-        }
-      : item));
-    this.recordAudit(orderId, 'Cancelamento registrado; análise financeira segue separada', actorRole);
+    if (
+      !order ||
+      !['manager', 'network_admin'].includes(actorRole) ||
+      ['completed', 'cancelled'].includes(order.status)
+    )
+      return false;
+    this.orders.update((current) =>
+      current.map((item) =>
+        item.id === orderId
+          ? {
+              ...item,
+              status: 'cancelled' as const,
+              refundStatus:
+                item.paymentStatus === 'approved' ? ('requested' as const) : item.refundStatus,
+              refundAmountInCents: item.paymentStatus === 'approved' ? 0 : item.refundAmountInCents,
+            }
+          : item,
+      ),
+    );
+    this.recordAudit(
+      orderId,
+      'Cancelamento registrado; análise financeira segue separada',
+      actorRole,
+    );
     return true;
   }
 
   beginRefund(orderId: string, actorRole: AdminRole = 'manager'): boolean {
-  const order = this.findById(orderId);
+    const order = this.findById(orderId);
 
-  if (
-    !order ||
+    if (
+      !order ||
       !['manager', 'network_admin'].includes(actorRole) ||
-    order.paymentStatus !== 'approved' ||
-    !['requested', 'partial'].includes(order.refundStatus) ||
-    (order.refundAmountInCents ?? 0) >= (order.paymentAmountInCents ?? order.totalInCents)
-  ) {
-    return false;
+      order.paymentStatus !== 'approved' ||
+      !['requested', 'partial'].includes(order.refundStatus) ||
+      (order.refundAmountInCents ?? 0) >= (order.paymentAmountInCents ?? order.totalInCents)
+    ) {
+      return false;
+    }
+
+    this.updateRefund(orderId, 'processing', order.refundAmountInCents ?? 0);
+
+    this.recordAudit(orderId, 'Análise de estorno iniciada', actorRole);
+    return true;
   }
-
-  this.updateRefund(
-    orderId,
-    'processing',
-    order.refundAmountInCents ?? 0,
-  );
-
-  this.recordAudit(orderId, 'Análise de estorno iniciada', actorRole);
-  return true;
-}
 
   completeRefund(
     orderId: string,
@@ -242,7 +301,11 @@ confirmPickup(
   ): boolean {
     const order = this.findById(orderId);
 
-    if (!order || !['manager', 'network_admin'].includes(actorRole) || order.refundStatus !== 'processing') {
+    if (
+      !order ||
+      !['manager', 'network_admin'].includes(actorRole) ||
+      order.refundStatus !== 'processing'
+    ) {
       return false;
     }
 
@@ -252,7 +315,7 @@ confirmPickup(
     if (
       !Number.isSafeInteger(amountInCents) ||
       amountInCents <= alreadyRefunded ||
-    amountInCents > (order.paymentAmountInCents ?? order.totalInCents)
+      amountInCents > (order.paymentAmountInCents ?? order.totalInCents)
     ) {
       return false;
     }
@@ -264,24 +327,24 @@ confirmPickup(
         item.id === orderId
           ? {
               ...item,
-              refundStatus: isFullRefund ? 'refunded' as const : 'partial' as const,
+              refundStatus: isFullRefund ? ('refunded' as const) : ('partial' as const),
               refundAmountInCents: amountInCents,
-              paymentStatus: isFullRefund ? 'refunded' as const : item.paymentStatus,
+              paymentStatus: isFullRefund ? ('refunded' as const) : item.paymentStatus,
             }
           : item,
       ),
     );
 
-  this.recordAudit(
-    orderId,
-    isFullRefund
-      ? 'Estorno total concluído na demonstração'
-      : 'Estorno parcial registrado na demonstração',
-    actorRole,
-  );
+    this.recordAudit(
+      orderId,
+      isFullRefund
+        ? 'Estorno total concluído na demonstração'
+        : 'Estorno parcial registrado na demonstração',
+      actorRole,
+    );
 
-  return true;
-}
+    return true;
+  }
 
   recordSubstitutionDecision(
     orderId: string,
@@ -296,90 +359,139 @@ confirmPickup(
       order.substitution.status !== 'pending' ||
       !['accepted', 'declined'].includes(status) ||
       !['attendant', 'manager', 'network_admin'].includes(actorRole)
-    ) return false;
+    )
+      return false;
 
     const substitution = order.substitution;
     const items = [...(order.items ?? [])];
 
     if (status === 'accepted') {
-      const index = items.findIndex((item) => item.product.name === substitution.originalProductName);
+      const index = items.findIndex(
+        (item) => item.product.name === substitution.originalProductName,
+      );
       if (index < 0) return false;
       const original = items[index];
       const unitPriceInCents = original.unitPriceInCents + substitution.priceDifferenceInCents;
       if (!Number.isSafeInteger(unitPriceInCents) || unitPriceInCents < 0) return false;
       items[index] = {
         ...original,
-        product: { ...original.product, id: `substitute-${orderId}`, name: substitution.suggestedProductName, priceInCents: unitPriceInCents },
+        product: {
+          ...original.product,
+          id: `substitute-${orderId}`,
+          name: substitution.suggestedProductName,
+          priceInCents: unitPriceInCents,
+        },
         unitPriceInCents,
       };
     } else {
-      const index = items.findIndex((item) => item.product.name === substitution.originalProductName);
+      const index = items.findIndex(
+        (item) => item.product.name === substitution.originalProductName,
+      );
       if (index < 0) return false;
       items.splice(index, 1);
     }
 
-    const totalInCents = items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0);
+    const totalInCents = items.reduce(
+      (sum, item) => sum + item.unitPriceInCents * item.quantity,
+      0,
+    );
     const allItemsRemoved = status === 'declined' && items.length === 0;
-    this.orders.update((current) => current.map((item) => item.id === orderId
-      ? {
-          ...item,
-          items,
-          totalInCents,
-          paymentAmountInCents: status === 'accepted' ? totalInCents : item.paymentAmountInCents ?? item.totalInCents,
-          ...(status === 'declined' && item.paymentStatus === 'approved'
-            ? { refundStatus: 'requested' as const, refundAmountInCents: item.refundAmountInCents ?? 0 }
-            : {}),
-          substitution: { ...substitution, status },
-          ...(allItemsRemoved ? { status: 'cancelled' as const } : {}),
-        }
-      : item));
-    const action = status === 'accepted'
-      ? 'Substituição aceita; item e total atualizados na demonstração'
-      : allItemsRemoved
-        ? 'Substituição recusada; pedido cancelado porque não restaram itens'
-        : 'Substituição recusada; item indisponível removido e total atualizado';
+    this.orders.update((current) =>
+      current.map((item) =>
+        item.id === orderId
+          ? {
+              ...item,
+              items,
+              totalInCents,
+              paymentAmountInCents:
+                status === 'accepted'
+                  ? totalInCents
+                  : (item.paymentAmountInCents ?? item.totalInCents),
+              ...(status === 'declined' && item.paymentStatus === 'approved'
+                ? {
+                    refundStatus: 'requested' as const,
+                    refundAmountInCents: item.refundAmountInCents ?? 0,
+                  }
+                : {}),
+              substitution: { ...substitution, status },
+              ...(allItemsRemoved ? { status: 'cancelled' as const } : {}),
+            }
+          : item,
+      ),
+    );
+    const action =
+      status === 'accepted'
+        ? 'Substituição aceita; item e total atualizados na demonstração'
+        : allItemsRemoved
+          ? 'Substituição recusada; pedido cancelado porque não restaram itens'
+          : 'Substituição recusada; item indisponível removido e total atualizado';
     this.recordAudit(orderId, action, actorRole);
     return true;
   }
 
   refundOrders(status?: RefundStatus): readonly AdminOrder[] {
-    return this.orders().filter((order) => status ? order.refundStatus === status : order.refundStatus !== 'none');
+    return this.orders().filter((order) =>
+      status ? order.refundStatus === status : order.refundStatus !== 'none',
+    );
   }
 
   substitutionOrders(status?: SubstitutionStatus): readonly AdminOrder[] {
-    return this.orders().filter((order) => order.substitution && (!status || order.substitution.status === status));
+    return this.orders().filter(
+      (order) => order.substitution && (!status || order.substitution.status === status),
+    );
   }
 
   findById(orderId: string): AdminOrder | undefined {
     return this.orders().find((order) => order.id === orderId);
   }
 
-  private updateStatus(orderId: string, status: OrderStatus, actorRole: AdminRole, action: string): void {
+  private updateStatus(
+    orderId: string,
+    status: OrderStatus,
+    actorRole: AdminRole,
+    action: string,
+  ): void {
     this.orders.update((current) =>
       current.map((order) => (order.id === orderId ? { ...order, status } : order)),
     );
     this.recordAudit(orderId, action, actorRole);
   }
 
-  private updateRefund(orderId: string, refundStatus: RefundStatus, refundAmountInCents: number): void {
-    this.orders.update((current) => current.map((order) => order.id === orderId
-      ? { ...order, refundStatus, refundAmountInCents }
-      : order));
+  private updateRefund(
+    orderId: string,
+    refundStatus: RefundStatus,
+    refundAmountInCents: number,
+  ): void {
+    this.orders.update((current) =>
+      current.map((order) =>
+        order.id === orderId ? { ...order, refundStatus, refundAmountInCents } : order,
+      ),
+    );
   }
 
   private recordAudit(orderId: string, action: string, actorRole: AdminRole): void {
     this.auditEvents.update((events) => [
-      { id: `audit-${this.auditSequence++}`, orderId, action, actorRole, createdAt: new Date().toISOString() },
+      {
+        id: `audit-${this.auditSequence++}`,
+        orderId,
+        action,
+        actorRole,
+        createdAt: new Date().toISOString(),
+      },
       ...events,
     ]);
   }
 
   private transitionLabel(status: OrderStatus): string {
     switch (status) {
-      case 'preparing': return 'Preparo iniciado';
-      case 'ready': return 'Pedido pronto para retirada';
-      case 'completed': return 'Retirada registrada';
-      default: return 'Estado atualizado';
+      case 'preparing':
+        return 'Preparo iniciado';
+      case 'ready':
+        return 'Pedido pronto para retirada';
+      case 'completed':
+        return 'Retirada registrada';
+      default:
+        return 'Estado atualizado';
     }
   }
 }

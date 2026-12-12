@@ -1,14 +1,12 @@
-
 @use '../../ui/src/lib/styles/tokens';
 @import 'tailwindcss';
 
-@source "./app";
-@source "../../ui/src";
+@source './app';
+@source '../../ui/src';
 
 /* ========================================
    TAILWIND THEME
 ======================================== */
-
 
 @theme inline {
   --color-rnd-canvas: var(--color-canvas);
@@ -40,7 +38,6 @@
   --font-rnd-display: var(--font-display);
   --font-rnd-sans: var(--font-body);
 }
-
 
 /* ========================================
    RESET

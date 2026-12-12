@@ -1,14 +1,14 @@
-
 @use '../../ui/src/lib/styles/tokens';
 @import 'tailwindcss';
 
+/* css-disable-next-line unknownAtRules */
 @source "./app";
+/* css-disable-next-line unknownAtRules */
 @source "../../ui/src";
 
 /* ========================================
    TAILWIND THEME
 ======================================== */
-
 
 @theme inline {
   --color-rnd-canvas: var(--color-canvas);
@@ -40,7 +40,6 @@
   --font-rnd-display: var(--font-display);
   --font-rnd-sans: var(--font-body);
 }
-
 
 /* ========================================
    RESET
@@ -245,7 +244,6 @@ router-outlet + * {
   }
 }
 
-
 /* ========================================
    CUSTOMER APP — LAYOUT GLOBAL
 ======================================== */
@@ -261,11 +259,7 @@ router-outlet + * {
 
   width: 100%;
 
-  background: color-mix(
-    in srgb,
-    var(--color-surface) 94%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
 
   border-bottom: 1px solid var(--color-border);
   backdrop-filter: blur(14px);

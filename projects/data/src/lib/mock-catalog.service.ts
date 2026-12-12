@@ -103,8 +103,8 @@ export class MockCatalogService {
   }
 
   setAvailability(productId: string, availability: Availability): void {
-    this.products.update((current) => current.map((product) =>
-      product.id === productId ? { ...product, availability } : product,
-    ));
+    this.products.update((current) =>
+      current.map((product) => (product.id === productId ? { ...product, availability } : product)),
+    );
   }
 }

@@ -8,7 +8,13 @@
     <nav class="site-nav" aria-label="Navegação principal">
       @for (item of navigation; track item.path) {
         @if (item.ready) {
-          <a [routerLink]="item.path" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ item.label }}</a>
+          <a
+            [routerLink]="item.path"
+            [routerLinkActiveOptions]="{ exact: true }"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+            >{{ item.label }}</a
+          >
         } @else {
           <span class="is-upcoming" aria-disabled="true">{{ item.label }}</span>
         }
@@ -16,14 +22,30 @@
     </nav>
     <div class="header-actions">
       <a class="account-link" routerLink="/conta" aria-label="Minha conta, demonstração">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <circle cx="12" cy="8" r="3.5" />
           <path d="M5 21a7 7 0 0 1 14 0" />
         </svg>
         <span>Minha conta</span>
       </a>
       <a class="bag-link" routerLink="/carrinho" aria-label="Sacola, {{ cart.itemCount() }} itens">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path d="M5 8h14l1 13H4L5 8Z" />
           <path d="M9 8V6a3 3 0 0 1 6 0v2" />
         </svg>
@@ -34,4 +56,8 @@
   </div>
 </header>
 <main id="main-content" class="site-main"><router-outlet /></main>
-<footer class="site-footer"><div class="site-footer__inner"><span>Raízes do Nordeste</span><span>Cardápio demonstrativo · sem integração de pagamento</span></div></footer>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <span>Raízes do Nordeste</span><span>Cardápio demonstrativo · sem integração de pagamento</span>
+  </div>
+</footer>

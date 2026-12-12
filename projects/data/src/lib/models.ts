@@ -44,12 +44,7 @@ export interface CartLine {
 }
 
 export type OrderStatus =
-  | 'awaiting_review'
-  | 'confirmed'
-  | 'preparing'
-  | 'ready'
-  | 'completed'
-  | 'cancelled';
+  'awaiting_review' | 'confirmed' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 
 export type PaymentStatus = 'processing' | 'inconclusive' | 'approved' | 'declined' | 'refunded';
 export type PaymentMethod = 'pix' | 'card';

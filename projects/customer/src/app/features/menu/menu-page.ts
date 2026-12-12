@@ -15,24 +15,45 @@ import { RndButton, RndInput, RndProductCard, RndStatusBadge } from '@raizes/ui'
       </div>
       <rnd-status-badge tone="warning">Cardápio demonstrativo</rnd-status-badge>
     </div>
-    <div class="demo-notice" role="note"><strong>Ambiente de demonstração.</strong> Produtos, preços e disponibilidade são fictícios e não representam uma unidade real.</div>
+    <div class="demo-notice" role="note">
+      <strong>Ambiente de demonstração.</strong> Produtos, preços e disponibilidade são fictícios e
+      não representam uma unidade real.
+    </div>
     <div class="menu-layout">
       <aside class="category-rail" aria-label="Categorias do cardápio">
         <h2>Categorias</h2>
         <div class="category-list">
           @for (category of categories(); track category) {
-            <button type="button" [class.is-active]="activeCategory() === category" [attr.aria-pressed]="activeCategory() === category" (click)="activeCategory.set(category)">{{ category }}</button>
+            <button
+              type="button"
+              [class.is-active]="activeCategory() === category"
+              [attr.aria-pressed]="activeCategory() === category"
+              (click)="activeCategory.set(category)"
+            >
+              {{ category }}
+            </button>
           }
         </div>
       </aside>
       <section class="menu-results" aria-labelledby="results-title">
         <div class="search-row">
           <label for="product-search">Buscar no cardápio</label>
-          <rnd-input inputId="product-search" type="search" placeholder="Ex.: cuscuz, bebida..." [value]="searchTerm()" (input)="updateSearch($event)" />
-          <span class="result-count">{{ visibleProducts().length }} {{ visibleProducts().length === 1 ? 'item' : 'itens' }}</span>
+          <rnd-input
+            inputId="product-search"
+            type="search"
+            placeholder="Ex.: cuscuz, bebida..."
+            [value]="searchTerm()"
+            (input)="updateSearch($event)"
+          />
+          <span class="result-count"
+            >{{ visibleProducts().length }}
+            {{ visibleProducts().length === 1 ? 'item' : 'itens' }}</span
+          >
         </div>
         <h2 id="results-title" class="visually-hidden">Produtos</h2>
-        @if (feedback()) { <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p> }
+        @if (feedback()) {
+          <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p>
+        }
         @if (visibleProducts().length) {
           <div class="product-grid">
             @for (product of visibleProducts(); track product.id) {
@@ -47,28 +68,52 @@ import { RndButton, RndInput, RndProductCard, RndStatusBadge } from '@raizes/ui'
                 [detailsHref]="product.modifierGroups?.length ? '/produtos/' + product.id : ''"
                 [actionLabel]="product.modifierGroups?.length ? 'Personalizar' : 'Adicionar'"
                 [canAdd]="product.availability === 'available'"
-                (add)="addProduct(product)" />
+                (add)="addProduct(product)"
+              />
             }
           </div>
         } @else {
-          <div class="empty-results"><h2>Nenhum produto encontrado</h2><p>Tente outro termo ou escolha uma categoria diferente.</p><rnd-button variant="secondary" (click)="clearFilters()">Limpar busca</rnd-button></div>
+          <div class="empty-results">
+            <h2>Nenhum produto encontrado</h2>
+            <p>Tente outro termo ou escolha uma categoria diferente.</p>
+            <rnd-button variant="secondary" (click)="clearFilters()">Limpar busca</rnd-button>
+          </div>
         }
       </section>
       <aside class="order-summary" aria-labelledby="order-title">
-        <div class="order-summary__heading"><h2 id="order-title">Seu pedido</h2><span>{{ cart.itemCount() }}</span></div>
+        <div class="order-summary__heading">
+          <h2 id="order-title">Seu pedido</h2>
+          <span>{{ cart.itemCount() }}</span>
+        </div>
         @if (cart.lines().length) {
           <ul class="mini-cart">
             @for (line of cart.lines(); track line.key) {
-              <li><span>{{ line.quantity }} × {{ line.product.name }}</span><strong>{{ format(line.unitPriceInCents * line.quantity) }}</strong></li>
+              <li>
+                <span>{{ line.quantity }} × {{ line.product.name }}</span
+                ><strong>{{ format(line.unitPriceInCents * line.quantity) }}</strong>
+              </li>
             }
           </ul>
-          <div class="summary-total"><span>Subtotal</span><strong>{{ format(cart.subtotalInCents()) }}</strong></div>
-          <p class="summary-caption">Entrega e taxas, se aplicáveis, serão informadas antes da confirmação.</p>
-          <rnd-button [disabled]="!cart.itemCount()" (click)="goToCart()">Revisar carrinho</rnd-button>
+          <div class="summary-total">
+            <span>Subtotal</span><strong>{{ format(cart.subtotalInCents()) }}</strong>
+          </div>
+          <p class="summary-caption">
+            Entrega e taxas, se aplicáveis, serão informadas antes da confirmação.
+          </p>
+          <rnd-button [disabled]="!cart.itemCount()" (click)="goToCart()"
+            >Revisar carrinho</rnd-button
+          >
         } @else {
           <div class="empty-cart">
             <span class="empty-cart__icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
                 <path d="M5 8h14l1 13H4L5 8Z" />
                 <path d="M9 8V6a3 3 0 0 1 6 0v2" />
               </svg>
@@ -110,7 +155,9 @@ export class MenuPage {
   }
 
   protected priceLabel(product: Product): string {
-    return product.priceInCents === undefined ? 'Preço a confirmar' : formatBRL(product.priceInCents);
+    return product.priceInCents === undefined
+      ? 'Preço a confirmar'
+      : formatBRL(product.priceInCents);
   }
 
   protected availabilityLabel(product: Product): string {

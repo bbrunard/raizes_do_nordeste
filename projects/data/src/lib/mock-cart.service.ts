@@ -16,12 +16,20 @@ export class MockCartService {
       !Number.isSafeInteger(product.priceInCents) ||
       product.priceInCents < 0 ||
       product.availability !== 'available' ||
-      selectedOptions.some((option) => !Number.isSafeInteger(option.additionalPriceInCents) || option.additionalPriceInCents < 0)
-    ) return;
-    const key = [product.id, ...selectedOptions.map((option) => `${option.groupId}=${option.optionId}`).sort(), note.trim()]
-      .join(':');
+      selectedOptions.some(
+        (option) =>
+          !Number.isSafeInteger(option.additionalPriceInCents) || option.additionalPriceInCents < 0,
+      )
+    )
+      return;
+    const key = [
+      product.id,
+      ...selectedOptions.map((option) => `${option.groupId}=${option.optionId}`).sort(),
+      note.trim(),
+    ].join(':');
     const unitPriceInCents =
-      product.priceInCents + selectedOptions.reduce((sum, option) => sum + option.additionalPriceInCents, 0);
+      product.priceInCents +
+      selectedOptions.reduce((sum, option) => sum + option.additionalPriceInCents, 0);
     this.lines.update((current) => {
       const existing = current.find((line) => line.key === key);
       if (existing) {
@@ -30,12 +38,20 @@ export class MockCartService {
           line.key === key ? { ...line, quantity: line.quantity + 1 } : line,
         );
       }
-      return [...current, { key, product, selectedOptions, note: note.trim(), quantity: 1, unitPriceInCents }];
+      return [
+        ...current,
+        { key, product, selectedOptions, note: note.trim(), quantity: 1, unitPriceInCents },
+      ];
     });
   }
 
   setQuantity(key: string, quantity: number): void {
-    if (!Number.isFinite(quantity) || !Number.isInteger(quantity) || quantity > this.maximumQuantity) return;
+    if (
+      !Number.isFinite(quantity) ||
+      !Number.isInteger(quantity) ||
+      quantity > this.maximumQuantity
+    )
+      return;
     this.lines.update((current) => {
       if (quantity <= 0) return current.filter((line) => line.key !== key);
       return current.map((line) => (line.key === key ? { ...line, quantity } : line));

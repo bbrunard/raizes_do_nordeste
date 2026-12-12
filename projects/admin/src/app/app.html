@@ -11,8 +11,22 @@
           <h2>{{ section.heading }}</h2>
           @for (item of section.items; track item.path) {
             @if (item.ready) {
-              <a [routerLink]="item.path" [routerLinkActiveOptions]="{ exact: item.path === '/' }" routerLinkActive="is-active" ariaCurrentWhenActive="page">
-                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <a
+                [routerLink]="item.path"
+                [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+                routerLinkActive="is-active"
+                ariaCurrentWhenActive="page"
+              >
+                <svg
+                  class="nav-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   @switch (item.icon) {
                     @case ('kitchen') {
                       <path d="M5 13h14v7H5z" />
@@ -59,10 +73,16 @@
         </div>
       }
     </nav>
-    <div class="sidebar__footer"><span class="avatar" aria-hidden="true">AD</span><span><strong>Área de administração</strong><small>Ambiente de demonstração</small></span></div>
+    <div class="sidebar__footer">
+      <span class="avatar" aria-hidden="true">AD</span
+      ><span><strong>Área de administração</strong><small>Ambiente de demonstração</small></span>
+    </div>
   </aside>
   <div class="admin-content">
-    <header class="topbar"><span>Raízes do Nordeste <span aria-hidden="true">/</span> Administração</span><span class="topbar__environment">AMBIENTE LOCAL</span></header>
+    <header class="topbar">
+      <span>Raízes do Nordeste <span aria-hidden="true">/</span> Administração</span
+      ><span class="topbar__environment">AMBIENTE LOCAL</span>
+    </header>
     <main id="admin-main" class="admin-main"><router-outlet /></main>
   </div>
 </div>

@@ -6,7 +6,11 @@ export type AlertTone = 'success' | 'warning' | 'danger' | 'info';
   selector: 'rnd-alert',
   standalone: true,
   template: `
-    <div class="alert" [class]="'alert alert--' + tone" [attr.role]="tone === 'danger' ? 'alert' : 'status'">
+    <div
+      class="alert"
+      [class]="'alert alert--' + tone"
+      [attr.role]="tone === 'danger' ? 'alert' : 'status'"
+    >
       <span class="alert__marker" aria-hidden="true"></span>
       <div class="alert__content"><ng-content /></div>
     </div>

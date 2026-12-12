@@ -13,25 +13,70 @@ interface KitchenColumn {
   imports: [RouterLink, RndButton, RndStatusBadge],
   template: `
     <div class="page-heading">
-      <div><p class="eyebrow">OPERAÇÃO · COZINHA</p><h1>Fila de preparo</h1><p class="lead">Pedidos confirmados pela equipe, organizados por etapa.</p></div>
+      <div>
+        <p class="eyebrow">OPERAÇÃO · COZINHA</p>
+        <h1>Fila de preparo</h1>
+        <p class="lead">Pedidos confirmados pela equipe, organizados por etapa.</p>
+      </div>
       <rnd-status-badge tone="warning">Dados de demonstração</rnd-status-badge>
     </div>
-    <div class="demo-notice" role="note"><strong>Fila local de exemplo.</strong> Pedidos só aparecem aqui depois da conferência e da aprovação do pagamento.</div>
-    <div class="queue-summary"><span>{{ service.kitchenQueue().length }} pedidos na fila</span><a routerLink="/pedidos">Conferir novos pedidos <span aria-hidden="true">→</span></a></div>
-    @if (feedback()) { <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p> }
+    <div class="demo-notice" role="note">
+      <strong>Fila local de exemplo.</strong> Pedidos só aparecem aqui depois da conferência e da
+      aprovação do pagamento.
+    </div>
+    <div class="queue-summary">
+      <span>{{ service.kitchenQueue().length }} pedidos na fila</span
+      ><a routerLink="/pedidos">Conferir novos pedidos <span aria-hidden="true">→</span></a>
+    </div>
+    @if (feedback()) {
+      <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p>
+    }
     <div class="kitchen-board">
       @for (column of columns; track column.status) {
-        <section class="kitchen-column" [attr.aria-labelledby]="'column-' + column.status">
-          <header><h2 [id]="'column-' + column.status">{{ column.title }}</h2><span>{{ ordersFor(column.status).length }}</span></header>
+        <section
+          class="kitchen-column"
+          [class.kitchen-column--confirmed]="column.status === 'confirmed'"
+          [class.kitchen-column--preparing]="column.status === 'preparing'"
+          [class.kitchen-column--ready]="column.status === 'ready'"
+          [attr.aria-labelledby]="'column-' + column.status"
+        >
+          <header>
+            <h2 [id]="'column-' + column.status">{{ column.title }}</h2>
+            <span>{{ ordersFor(column.status).length }}</span>
+          </header>
           @if (ordersFor(column.status).length) {
             <div class="column-orders">
               @for (order of ordersFor(column.status); track order.id) {
                 <article class="kitchen-order">
-                  <div class="kitchen-order__heading"><div><span class="order-id">{{ order.id }}</span><h3>{{ order.customerName }}</h3></div><rnd-status-badge [tone]="paymentTone(order.paymentStatus)">{{ paymentLabel(order.paymentStatus) }}</rnd-status-badge></div>
+                  <div class="kitchen-order__heading">
+                    <div>
+                      <span class="order-id">{{ order.id }}</span>
+                      <h3>{{ order.customerName }}</h3>
+                    </div>
+                    <rnd-status-badge [tone]="paymentTone(order.paymentStatus)">{{
+                      paymentLabel(order.paymentStatus)
+                    }}</rnd-status-badge>
+                  </div>
                   <p class="time-label">{{ dateLabel(order.createdAt) }}</p>
-                  <ul>@for (item of order.items ?? []; track item.key) { <li><strong>{{ item.quantity }}×</strong> {{ item.product.name }} @if (item.selectedOptions.length) { <small>{{ optionSummary(item) }}</small> } @if (item.note) { <small>Observação: {{ item.note }}</small> }</li> }</ul>
-                  <p class="order-total">Total demonstrativo <strong>{{ format(order.totalInCents) }}</strong></p>
-                  <rnd-button size="compact" (click)="advance(order)">{{ actionLabel(order.status) }}</rnd-button>
+                  <ul>
+                    @for (item of order.items ?? []; track item.key) {
+                      <li>
+                        <strong>{{ item.quantity }}×</strong> {{ item.product.name }}
+                        @if (item.selectedOptions.length) {
+                          <small>{{ optionSummary(item) }}</small>
+                        }
+                        @if (item.note) {
+                          <small>Observação: {{ item.note }}</small>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  <p class="order-total">
+                    Total demonstrativo <strong>{{ format(order.totalInCents) }}</strong>
+                  </p>
+                  <rnd-button size="compact" (click)="advance(order)">{{
+                    actionLabel(order.status)
+                  }}</rnd-button>
                 </article>
               }
             </div>
@@ -41,7 +86,9 @@ interface KitchenColumn {
         </section>
       }
     </div>
-    <p class="workflow-note">Pedidos aguardando pagamento ou conferência não aparecem no quadro da cozinha.</p>
+    <p class="workflow-note">
+      Pedidos aguardando pagamento ou conferência não aparecem no quadro da cozinha.
+    </p>
   `,
   styleUrl: './kitchen-queue-page.scss',
 })
@@ -66,10 +113,14 @@ export class KitchenQueuePage {
 
   protected actionLabel(status: OrderStatus): string {
     switch (status) {
-      case 'confirmed': return 'Iniciar preparo';
-      case 'preparing': return 'Marcar como pronto';
-      case 'ready': return 'Aguardando retirada';
-      default: return 'Avançar';
+      case 'confirmed':
+        return 'Iniciar preparo';
+      case 'preparing':
+        return 'Marcar como pronto';
+      case 'ready':
+        return 'Aguardando retirada';
+      default:
+        return 'Avançar';
     }
   }
 
@@ -82,23 +133,23 @@ export class KitchenQueuePage {
   }
 
   protected dateLabel(value: string): string {
-    return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+    return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(
+      new Date(value),
+    );
   }
 
   protected advance(order: AdminOrder): void {
-  if (order.status === 'ready') {
+    if (order.status === 'ready') {
+      this.feedbackText.set(
+        `${order.id}: preparo concluído. Aguardando confirmação da retirada pelo atendente.`,
+      );
+      return;
+    }
+
+    const advanced = this.service.advanceKitchen(order.id, 'kitchen');
+
     this.feedbackText.set(
-      `${order.id}: preparo concluído. Aguardando confirmação da retirada pelo atendente.`,
+      advanced ? `${order.id}: etapa atualizada.` : 'Não foi possível avançar este pedido.',
     );
-    return;
-  }
-
-  const advanced = this.service.advanceKitchen(order.id, 'kitchen');
-
-  this.feedbackText.set(
-    advanced
-      ? `${order.id}: etapa atualizada.`
-      : 'Não foi possível avançar este pedido.',
-  );
   }
 }
