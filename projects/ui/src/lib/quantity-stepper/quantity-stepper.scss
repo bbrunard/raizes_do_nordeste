@@ -1,0 +1,4 @@
+.stepper { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .25rem; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); }
+.stepper button { width: 2.75rem; height: 2.75rem; border: 0; border-radius: var(--radius-control); color: var(--color-brand-800); background: transparent; font-size: 1.25rem; font-weight: 700; cursor: pointer; }
+.stepper button:hover { background: var(--color-brand-50); }.stepper button:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: -3px; }
+.stepper output { min-width: 1.5rem; color: var(--color-text); font-size: .875rem; font-weight: 700; text-align: center; }
