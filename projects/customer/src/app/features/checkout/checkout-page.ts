@@ -25,21 +25,47 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
     </div>
     <rnd-alert tone="warning"><strong>Simulação local.</strong> Os dados e pedidos ficam apenas nesta sessão. Nenhuma cobrança é enviada e o Admin não recebe estes pedidos.</rnd-alert>
 
+    
     @if (unresolvedOrder(); as order) {
-      <section class="payment-result" aria-live="polite">
-        <h2>Pagamento em verificação</h2>
+      <section class="payment-result payment-result--inconclusive" aria-live="polite">
+        <div class="payment-result__icon" aria-hidden="true">!</div>
+        <span class="payment-result__eyebrow">Pagamento em verificação</span>
+        <h2>Estamos verificando seu pagamento.</h2>
         <p>O resultado de {{ order.id }} é inconclusivo. Para evitar uma nova tentativa duplicada, confirme o resultado desta simulação antes de continuar.</p>
+
         <div class="checkout-actions">
           <rnd-button (click)="resolvePending(order.id, 'approved')">Simular aprovação confirmada</rnd-button>
           <rnd-button variant="secondary" (click)="resolvePending(order.id, 'declined')">Simular recusa confirmada</rnd-button>
         </div>
       </section>
     } @else if (latestOrder()?.paymentStatus === 'declined') {
-      <section class="payment-result" aria-live="polite">
-        <h2>Pagamento não aprovado</h2>
-        <p>O pedido {{ latestOrder()?.id }} foi criado localmente, mas a simulação foi recusada. Você pode repetir a tentativa sem criar outro pedido.</p>
-        <label class="field"><span>Novo resultado simulado</span><select name="retryResult" [(ngModel)]="paymentResult"><option value="approved">Aprovado</option><option value="declined">Recusado</option><option value="inconclusive">Inconclusivo</option></select></label>
-        <div class="checkout-actions"><rnd-button (click)="retryPayment()">Tentar novamente</rnd-button><a class="checkout-action checkout-action--secondary" routerLink="/conta">Ver histórico</a></div>
+      <section class="payment-result payment-result--declined" aria-live="polite">
+        <div class="payment-result__icon" aria-hidden="true">×</div>
+        <span class="payment-result__eyebrow">Pagamento recusado</span>
+        <h2>Não foi possível aprovar seu pagamento.</h2>
+        <p>O pedido {{ latestOrder()?.id }} foi criado localmente, mas a simulação foi recusada. Confira os dados ou escolha outra forma de pagamento para tentar novamente.</p>
+
+        <label class="field">
+          <span>Novo resultado simulado</span>
+          <select name="retryResult" [(ngModel)]="paymentResult">
+            <option value="approved">Aprovado</option>
+            <option value="declined">Recusado</option>
+            <option value="inconclusive">Inconclusivo</option>
+          </select>
+        </label>
+
+        <div class="checkout-actions">
+          <rnd-button (click)="retryPayment()">Tentar novamente</rnd-button>
+          <a class="checkout-action checkout-action--secondary" routerLink="/conta">Ver histórico</a>
+        </div>
+      </section>
+    } @else if (latestOrder()?.paymentStatus === 'approved' && !cart.lines().length) {
+      <section class="payment-result payment-result--approved" aria-live="polite">
+        <div class="payment-result__icon" aria-hidden="true">✓</div>
+        <span class="payment-result__eyebrow">Pagamento aprovado</span>
+        <h2>Pagamento aprovado na demonstração!</h2>
+        <p>O pedido {{ latestOrder()?.id }} está no histórico desta sessão.</p>
+        <a class="checkout-action checkout-action--primary" [routerLink]="['/pedidos', latestOrder()?.id]">Acompanhar pedido</a>
       </section>
     } @else if (latestOrder()?.paymentStatus === 'approved' && !cart.lines().length) {
       <section class="payment-result" aria-live="polite"><h2>Pagamento aprovado na demonstração</h2><p>O pedido {{ latestOrder()?.id }} está no histórico desta sessão.</p><a class="checkout-action checkout-action--primary" [routerLink]="['/pedidos', latestOrder()?.id]">Acompanhar pedido</a></section>

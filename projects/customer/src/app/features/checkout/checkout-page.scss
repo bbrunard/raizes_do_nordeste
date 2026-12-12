@@ -67,6 +67,102 @@
 .choice-group input { margin-top: .15rem; accent-color: var(--color-brand-800); }
 .payment-result { margin-block: 1.25rem; }
 .payment-result p { color: var(--color-text-muted); line-height: 1.6; }
+
+/* ========================================
+   RESULTADOS DE PAGAMENTO
+======================================== */
+
+.payment-result {
+  position: relative;
+  overflow: hidden;
+  padding: 1.75rem;
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1rem;
+    border-radius: 50%;
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+
+  &__eyebrow {
+    display: block;
+    margin-bottom: .45rem;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  &--declined {
+    border-color: var(--color-danger-border);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 5px;
+      background: var(--color-danger);
+    }
+
+    .payment-result__icon {
+      color: var(--color-danger-text);
+      background: var(--color-danger-subtle);
+    }
+
+    .payment-result__eyebrow,
+    h2 {
+      color: var(--color-danger-text);
+    }
+  }
+
+  &--inconclusive {
+    border-color: var(--color-warning-border);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 5px;
+      background: var(--color-warning);
+    }
+
+    .payment-result__icon {
+      color: var(--color-warning-text);
+      background: var(--color-warning-subtle);
+    }
+
+    .payment-result__eyebrow {
+      color: var(--color-warning-text);
+    }
+  }
+
+  &--approved {
+    border-color: var(--color-success-border);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: 5px;
+      background: var(--color-success);
+    }
+
+    .payment-result__icon {
+      color: var(--color-success-text);
+      background: var(--color-success-subtle);
+    }
+
+    .payment-result__eyebrow {
+      color: var(--color-success-text);
+    }
+  }
+}
+
 .form-error { min-height: 1.25rem; margin: 0; color: var(--color-danger-text); font-size: .84rem; }
 .summary-row { display: flex; justify-content: space-between; gap: 1rem; color: var(--color-text-muted); font-size: .85rem; }
 .summary-row strong { color: var(--color-text); text-align: right; }
