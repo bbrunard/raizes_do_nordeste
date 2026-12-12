@@ -89,6 +89,44 @@
 .privacy-groups legend { padding-inline: .35rem; color: var(--color-brand-950); font-weight: 700; }
 .privacy-groups p { color: var(--color-text-muted); font-size: .85rem; line-height: 1.5; }
 .privacy-groups label { display: flex; align-items: flex-start; gap: .55rem; margin-top: .75rem; font-size: .88rem; }
+.privacy-groups input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: .1rem 0 0;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: .3rem;
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.privacy-groups input[type='checkbox']:checked {
+  border-color: var(--color-brand-800);
+  background-color: var(--color-brand-800);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3.2 3.2L13 4.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: .8rem;
+}
+
+.privacy-groups input[type='checkbox']:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.privacy-groups input[type='checkbox']:hover:not(:disabled) {
+  border-color: var(--color-brand-700);
+}
+
+.privacy-groups input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
 .save-note { color: var(--color-success-text); font-size: .85rem; }
 
 @media (max-width: 720px) {
