@@ -2,3 +2,4 @@
 @media (max-width: 850px) { .account-layout { grid-template-columns: 1fr; }.account-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }.profile-details { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .page-heading { align-items: flex-start; flex-direction: column; }.account-nav { grid-template-columns: 1fr; }.account-content { padding: var(--space-4); }.section-heading { align-items: flex-start; flex-direction: column; } }
 .page-heading + rnd-alert { display: block; margin-bottom: var(--space-5); }
+.profile-fields rnd-input { display: block; }

@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MockOrderService, OrderSummary, PaymentStatus, OrderStatus, formatBRL } from '@raizes/data';
-import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+import { RndAlert, RndButton, RndInput, RndStatusBadge, StatusTone } from '@raizes/ui';
 
 type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
 
 @Component({
   selector: 'rnd-account-page',
-  imports: [RndAlert, RndButton, RndStatusBadge],
+  imports: [RndAlert, RndButton, RndInput, RndStatusBadge],
   template: `
     <div class="page-heading"><div><p class="eyebrow">MINHA CONTA</p><h1>Olá, {{ profileName() }}</h1><p class="lead">Área de demonstração, sem login ou dados salvos.</p></div><rnd-status-badge tone="warning">Conta de exemplo</rnd-status-badge></div>
     <rnd-alert tone="warning"><strong>Perfil fictício.</strong> Alterações e preferências ficam só na memória desta página.</rnd-alert>
@@ -20,7 +20,7 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
         @if (activeSection() === 'profile') {
           <div class="section-heading"><div><h2>Meu perfil</h2><p>Dados de demonstração para visualizar a tela.</p></div><rnd-button variant="secondary" size="compact" (click)="editing.update(value => !value)">{{ editing() ? 'Cancelar edição' : 'Editar perfil' }}</rnd-button></div>
           @if (editing()) {
-            <div class="profile-fields"><div><label for="profile-name">Nome</label><input id="profile-name" [value]="profileName()" (input)="updateName($event)" /></div><div><label for="profile-email">E-mail de exemplo</label><input id="profile-email" type="email" value="cliente.demo@exemplo.invalid" readonly /></div><div><label for="profile-phone">Telefone</label><input id="profile-phone" value="(00) 00000-0000" readonly /></div></div>
+            <div class="profile-fields"><div><label for="profile-name">Nome</label><rnd-input inputId="profile-name" [value]="profileName()" (input)="updateName($event)" /></div><div><label for="profile-email">E-mail de exemplo</label><rnd-input inputId="profile-email" type="email" value="cliente.demo@exemplo.invalid" [readOnly]="true" /></div><div><label for="profile-phone">Telefone</label><rnd-input inputId="profile-phone" value="(00) 00000-0000" [readOnly]="true" /></div></div>
             <rnd-button (click)="saveProfile()">Salvar nesta página</rnd-button>
           } @else {
             <dl class="profile-details"><div><dt>Nome</dt><dd>{{ profileName() }}</dd></div><div><dt>E-mail</dt><dd>cliente.demo&#64;exemplo.invalid</dd></div><div><dt>Telefone</dt><dd>(00) 00000-0000</dd></div></dl>

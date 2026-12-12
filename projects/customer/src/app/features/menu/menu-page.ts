@@ -1,11 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MockCartService, MockCatalogService, Product, formatBRL } from '@raizes/data';
-import { RndButton, RndProductCard, RndStatusBadge } from '@raizes/ui';
+import { RndButton, RndInput, RndProductCard, RndStatusBadge } from '@raizes/ui';
 
 @Component({
   selector: 'rnd-menu-page',
-  imports: [RndButton, RndProductCard, RndStatusBadge],
+  imports: [RndButton, RndInput, RndProductCard, RndStatusBadge],
   template: `
     <div class="menu-heading">
       <div>
@@ -28,7 +28,7 @@ import { RndButton, RndProductCard, RndStatusBadge } from '@raizes/ui';
       <section class="menu-results" aria-labelledby="results-title">
         <div class="search-row">
           <label for="product-search">Buscar no cardápio</label>
-          <input id="product-search" type="search" placeholder="Ex.: cuscuz, bebida..." [value]="searchTerm()" (input)="updateSearch($event)" />
+          <rnd-input inputId="product-search" type="search" placeholder="Ex.: cuscuz, bebida..." [value]="searchTerm()" (input)="updateSearch($event)" />
           <span class="result-count">{{ visibleProducts().length }} {{ visibleProducts().length === 1 ? 'item' : 'itens' }}</span>
         </div>
         <h2 id="results-title" class="visually-hidden">Produtos</h2>
