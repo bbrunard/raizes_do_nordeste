@@ -40,6 +40,7 @@ import { RndButton, RndInput, RndProductCard, RndStatusBadge } from '@raizes/ui'
                 [title]="product.name"
                 [category]="product.category"
                 [description]="product.description"
+                [imageUrl]="product.imageUrl ?? ''"
                 [priceLabel]="priceLabel(product)"
                 [availabilityLabel]="availabilityLabel(product)"
                 [availabilityTone]="availabilityTone(product)"

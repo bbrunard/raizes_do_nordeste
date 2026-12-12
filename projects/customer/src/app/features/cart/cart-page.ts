@@ -15,7 +15,17 @@ import { RndButton, RndQuantityStepper } from '@raizes/ui';
         <section class="cart-list" aria-label="Itens do carrinho">
           @for (line of cart.lines(); track line.key) {
             <article class="cart-item">
-              <div class="item-art" aria-hidden="true">RN</div>
+              <div
+                class="item-art"
+                [class.item-art--has-image]="line.product.imageUrl"
+                aria-hidden="true"
+              >
+                @if (line.product.imageUrl) {
+                  <img [src]="line.product.imageUrl" alt="" loading="lazy" />
+                } @else {
+                  <span>RN</span>
+                }
+              </div>
               <div class="item-detail">
                 <div class="item-heading"><h2>{{ line.product.name }}</h2><strong>{{ format(line.unitPriceInCents * line.quantity) }}</strong></div>
                 @if (line.selectedOptions.length) {

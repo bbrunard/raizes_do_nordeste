@@ -10,6 +10,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bolos',
     priceInCents: 1800,
     availability: 'available',
+    imageUrl: '/images/bolo-de-milho.jpg',
   },
   {
     id: 'sample-02',
@@ -18,6 +19,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Pratos regionais',
     priceInCents: 2200,
     availability: 'available',
+    imageUrl: '/images/cuscuz.jpg',
     modifierGroups: [
       {
         id: 'protein',
@@ -51,6 +53,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bebidas',
     priceInCents: 900,
     availability: 'available',
+    imageUrl: '/images/suco-de-caju.jpg',
   },
   {
     id: 'sample-04',
@@ -59,6 +62,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Lanches',
     priceInCents: 1200,
     availability: 'available',
+    imageUrl: '/images/pao-de-queijo.jpg',
   },
   {
     id: 'sample-05',
@@ -67,6 +71,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Lanches',
     priceInCents: 1600,
     availability: 'available',
+    imageUrl: '/images/tapioca.jpg',
   },
   {
     id: 'sample-06',
@@ -75,6 +80,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bebidas',
     priceInCents: 600,
     availability: 'available',
+    imageUrl: '/images/cafe.jpg',
   },
 ];
 
