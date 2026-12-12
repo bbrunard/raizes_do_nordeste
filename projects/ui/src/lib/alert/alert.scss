@@ -1,17 +1,98 @@
+
 .alert {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  border: 1px solid;
-  border-radius: var(--radius-control);
-  padding: var(--space-3) var(--space-4);
-  font-size: .8125rem;
-  line-height: 1.5;
 
-  &__marker { width: .5rem; height: .5rem; flex: 0 0 auto; margin-top: .35rem; border-radius: 50%; background: currentColor; }
-  &__content { min-width: 0; }
-  &--success { color: var(--color-success-text); border-color: var(--color-success-border); background: var(--color-success-subtle); }
-  &--warning { color: var(--color-warning-text); border-color: var(--color-warning-border); background: var(--color-warning-subtle); }
-  &--danger { color: var(--color-danger-text); border-color: var(--color-danger-border); background: var(--color-danger-subtle); }
-  &--info { color: var(--color-info-text); border-color: var(--color-info-border); background: var(--color-info-subtle); }
+  width: 100%;
+  box-sizing: border-box;
+
+  border: 1px solid;
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.6;
+
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+
+  &__marker {
+    position: relative;
+    flex: 0 0 auto;
+
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-top: 0.4rem;
+
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0;
+
+    color: inherit;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+    strong {
+      display: inline-block;
+      margin-bottom: 0.15rem;
+      font-weight: 750;
+    }
+
+    a {
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  &--success {
+    color: var(--color-success-text);
+    border-color: var(--color-success-border);
+    background: var(--color-success-subtle);
+  }
+
+  &--warning {
+    color: var(--color-warning-text);
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-subtle);
+  }
+
+  &--danger {
+    color: var(--color-danger-text);
+    border-color: var(--color-danger-border);
+    background: var(--color-danger-subtle);
+  }
+
+  &--info {
+    color: var(--color-info-text);
+    border-color: var(--color-info-border);
+    background: var(--color-info-subtle);
+  }
+}
+
+@media (max-width: 480px) {
+  .alert {
+    padding: var(--space-3);
+    font-size: 0.8125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert {
+    transition: none;
+  }
 }

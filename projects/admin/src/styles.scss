@@ -1,32 +1,261 @@
+
 @use '../../ui/src/lib/styles/tokens';
 @import 'tailwindcss';
+
 @source "./app";
 @source "../../ui/src";
 
+/* ========================================
+   TAILWIND THEME
+======================================== */
+
+
 @theme inline {
-  --color-canvas: var(--color-canvas);
-  --color-surface: var(--color-surface);
-  --color-muted: var(--color-surface-muted);
-  --color-foreground: var(--color-text);
-  --color-foreground-muted: var(--color-text-muted);
-  --color-foreground-subtle: var(--color-text-subtle);
-  --color-border: var(--color-border);
-  --color-primary: var(--color-primary);
-  --color-primary-hover: var(--color-primary-hover);
-  --color-brand: var(--color-brand-800);
-  --color-brand-50: var(--color-brand-50);
-  --color-brand-100: var(--color-brand-100);
-  --color-brand-700: var(--color-brand-700);
-  --color-brand-800: var(--color-brand-800);
-  --color-brand-900: var(--color-brand-900);
-  --color-brand-950: var(--color-brand-950);
+  --color-rnd-canvas: var(--color-canvas);
+  --color-rnd-surface: var(--color-surface);
+  --color-rnd-surface-raised: var(--color-surface-raised);
+  --color-rnd-muted: var(--color-surface-muted);
+
+  --color-rnd-foreground: var(--color-text);
+  --color-rnd-foreground-muted: var(--color-text-muted);
+  --color-rnd-foreground-subtle: var(--color-text-subtle);
+
+  --color-rnd-border: var(--color-border);
+
+  --color-rnd-primary: var(--color-primary);
+  --color-rnd-primary-hover: var(--color-primary-hover);
+
+  --color-rnd-brand-50: var(--color-brand-50);
+  --color-rnd-brand-100: var(--color-brand-100);
+  --color-rnd-brand-500: var(--color-brand-500);
+  --color-rnd-brand-600: var(--color-brand-600);
+  --color-rnd-brand-700: var(--color-brand-700);
+  --color-rnd-brand-800: var(--color-brand-800);
+  --color-rnd-brand-900: var(--color-brand-900);
+  --color-rnd-brand-950: var(--color-brand-950);
+
+  --color-rnd-clay-100: var(--color-clay-100);
+  --color-rnd-clay-700: var(--color-clay-700);
+
+  --font-rnd-display: var(--font-display);
+  --font-rnd-sans: var(--font-body);
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-html { min-width: 20rem; min-height: 100%; background: var(--color-canvas); }
-body { min-height: 100vh; margin: 0; color: var(--color-text); background: var(--color-canvas); font-family: var(--font-body); font-size: .9375rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-button, input, select, textarea { font: inherit; }
-button, a { -webkit-tap-highlight-color: transparent; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }
-::selection { color: white; background: var(--color-brand-800); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+/* ========================================
+   RESET
+======================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 20rem;
+  min-height: 100%;
+  scroll-behavior: smooth;
+  background: var(--color-canvas);
+}
+
+body {
+  min-width: 20rem;
+  min-height: 100vh;
+  margin: 0;
+
+  color: var(--color-text);
+  background: var(--color-canvas);
+
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.6;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 2vw, 2rem);
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+p {
+  margin-top: 0;
+}
+
+small {
+  font-size: var(--text-sm);
+}
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--color-text-inverse);
+  background: var(--color-brand-800);
+}
+
+/* ========================================
+   SCROLLBAR
+======================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
+/* ========================================
+   PAGE TRANSITIONS
+======================================== */
+
+router-outlet + * {
+  display: block;
+  animation: page-enter var(--duration-normal) var(--ease-standard);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
+   MICROINTERACTIONS
+======================================== */
+
+.interactive {
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-normal) var(--ease-standard),
+    transform var(--duration-normal) var(--ease-standard);
+}
+
+.hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+}
+
+.fade-in {
+  animation: fade-in var(--duration-slow) var(--ease-standard) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========================================
+   REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

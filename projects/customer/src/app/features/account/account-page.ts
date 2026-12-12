@@ -26,14 +26,61 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
             <dl class="profile-details"><div><dt>Nome</dt><dd>{{ profileName() }}</dd></div><div><dt>E-mail</dt><dd>cliente.demo&#64;exemplo.invalid</dd></div><div><dt>Telefone</dt><dd>(00) 00000-0000</dd></div></dl>
           }
         }
+        
         @if (activeSection() === 'orders') {
-          <div class="section-heading"><div><h2>Histórico de pedidos</h2><p>O histórico ficará disponível após a integração do backend.</p></div></div>
-          @if (orders.orders().length) {
-            <div class="history-list">@for (order of orders.orders(); track order.id) {
-              <article><div><span class="order-id">{{ order.id }}</span><h3>{{ statusLabel(order) }}</h3><p>{{ dateLabel(order.createdAt) }} · {{ order.storeLocation.city }}/{{ order.storeLocation.state }} · {{ order.fulfillmentType === 'pickup' ? 'retirada' : 'entrega' }}</p><p>Pagamento {{ paymentLabel(order.paymentStatus) }}</p></div><strong>{{ format(order.totalInCents) }}</strong></article>
-            }</div>
-          } @else { <div class="empty-state"><h3>Nenhum pedido disponível</h3><p>Esta demonstração ainda não cria pedidos nem salva histórico.</p></div> }
+          <div class="section-heading">
+            <div>
+              <h2>Histórico de pedidos</h2>
+              <p>Acompanhe seus pedidos e consulte os detalhes de cada compra.</p>
+            </div>
+            <rnd-status-badge tone="info">Demonstração</rnd-status-badge>
+          </div>
+        @if (orders.orders().length) {
+          <div class="history-list">
+            @for (order of orders.orders(); track order.id) {
+              <article class="history-card">
+                <div class="history-card__main">
+                  <div class="history-card__top">
+                    <span class="order-id">PEDIDO {{ order.id }}</span>
+                    <rnd-status-badge [tone]="orderTone(order.status)">
+                      {{ statusLabel(order) }}
+                    </rnd-status-badge>
+                  </div>
+
+                  <p class="history-card__date">
+                    {{ dateLabel(order.createdAt) }}
+                  </p>
+
+                  <div class="history-card__metadata">
+                    <span>{{ order.storeLocation.name }}</span>
+                    <span>{{ order.storeLocation.city }}/{{ order.storeLocation.state }}</span>
+                    <span>{{ order.fulfillmentType === 'pickup' ? 'Retirada' : 'Entrega' }}</span>
+                  </div>
+
+                  <p class="history-card__payment">
+                    Pagamento: {{ paymentLabel(order.paymentStatus) }}
+                  </p>
+                </div>
+
+                <div class="history-card__total">
+                  <span>Total</span>
+                  <strong>{{ format(order.totalInCents) }}</strong>
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state">
+            <div class="empty-state__icon" aria-hidden="true">☕</div>
+            <h3>Nenhum pedido disponível</h3>
+            <p>
+              Quando você realizar pedidos, eles aparecerão aqui para consulta.
+              Esta demonstração ainda não mantém um histórico persistente.
+            </p>
+          </div>
         }
+      }
+
         @if (activeSection() === 'loyalty') {
           <div class="section-heading"><div><h2>Programa de fidelidade</h2><p>Pontos e regras são valores de exemplo.</p></div><rnd-status-badge tone="info">Demonstração</rnd-status-badge></div>
           <div class="points-card"><span>SEU SALDO ILUSTRATIVO</span><strong>425 <small>pontos</small></strong><p>Faltam 75 pontos para o próximo benefício fictício.</p><div class="progress-track" role="progressbar" aria-label="Progresso até o benefício demonstrativo" aria-valuemin="0" aria-valuemax="500" aria-valuenow="425"><span></span></div></div>
@@ -88,6 +135,21 @@ export class AccountPage {
     const status: OrderStatus = order.status;
     return ({ awaiting_review: 'Aguardando conferência', confirmed: 'Confirmado', preparing: 'Em preparo', ready: 'Pronto para retirada', completed: 'Concluído', cancelled: 'Cancelado' })[status];
   }
+
+
+  protected orderTone(status: OrderStatus): StatusTone {
+    const tones: Record<OrderStatus, StatusTone> = {
+      awaiting_review: 'warning',
+      confirmed: 'info',
+      preparing: 'info',
+      ready: 'success',
+      completed: 'success',
+      cancelled: 'danger',
+    };
+
+    return tones[status];
+  }
+
 
   protected paymentLabel(status: PaymentStatus): string {
     return ({ processing: 'em processamento · demo', inconclusive: 'confirmação inconclusiva · demo', approved: 'aprovado · demo', declined: 'não aprovado · demo', refunded: 'estornado · demo' })[status];
