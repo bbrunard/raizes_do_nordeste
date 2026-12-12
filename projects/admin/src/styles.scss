@@ -1,8 +1,26 @@
-<<<<<<< HEAD
-@use 'tailwindcss';
-=======
->>>>>>> 55b2e60d07d2ae44b5abdbc7938173264769eed4
 @use '../../ui/src/lib/styles/tokens';
+@import 'tailwindcss';
+@source "./app";
+@source "../../ui/src";
+
+@theme inline {
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-muted: var(--color-surface-muted);
+  --color-foreground: var(--color-text);
+  --color-foreground-muted: var(--color-text-muted);
+  --color-foreground-subtle: var(--color-text-subtle);
+  --color-border: var(--color-border);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-brand: var(--color-brand-800);
+  --color-brand-50: var(--color-brand-50);
+  --color-brand-100: var(--color-brand-100);
+  --color-brand-700: var(--color-brand-700);
+  --color-brand-800: var(--color-brand-800);
+  --color-brand-900: var(--color-brand-900);
+  --color-brand-950: var(--color-brand-950);
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 html { min-width: 20rem; min-height: 100%; background: var(--color-canvas); }
