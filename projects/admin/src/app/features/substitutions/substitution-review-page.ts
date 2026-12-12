@@ -7,7 +7,12 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
   imports: [RndButton, RndStatusBadge],
   template: `
     <div class="page-heading"><div><p class="eyebrow">OPERAÇÃO · SUBSTITUIÇÕES</p><h1>Pedidos com substituição</h1><p class="lead">Compare o item sugerido e a diferença de valor antes de registrar uma resposta.</p></div><rnd-status-badge tone="warning">Dados de demonstração</rnd-status-badge></div>
-    <div class="demo-notice" role="note"><strong>Respostas fictícias.</strong> No fluxo real, aumento de preço precisa de autorização explícita do cliente antes de confirmar a cobrança.</div>
+    <div class="demo-notice" role="note">
+      <strong>Fluxo demonstrativo.</strong>
+      O painel registra respostas simuladas. Em produção, a substituição
+      só poderá ser aceita após autorização explícita do cliente.
+      Aumento de preço exige autorização específica para a diferença.
+    </div>
     @if (feedback()) { <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p> }
     @if (service.substitutionOrders().length) {
       <div class="request-list">
@@ -24,7 +29,15 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
               <div class="price-difference" [class.price-difference--increase]="request.priceDifferenceInCents > 0"><span>Diferença demonstrativa</span><strong>{{ differenceLabel(request.priceDifferenceInCents) }}</strong></div>
               @if (request.status === 'pending') {
                 <p class="authorization-note">{{ request.priceDifferenceInCents > 0 ? 'Registre aceite somente depois de receber a autorização do cliente para o valor maior.' : 'Registre a decisão do cliente antes de finalizar a troca.' }}</p>
-                <div class="decision-actions"><rnd-button (click)="resolve(order, 'accepted')">{{ request.priceDifferenceInCents > 0 ? 'Simular autorização e aceite' : 'Simular aceite do cliente' }}</rnd-button><rnd-button variant="secondary" (click)="resolve(order, 'declined')">Simular recusa</rnd-button></div>
+                <div class="decision-actions">
+                  <rnd-button (click)="resolve(order, 'accepted')">
+                    Simular autorização recebida
+                  </rnd-button>
+
+                  <rnd-button variant="secondary" (click)="resolve(order, 'declined')">
+                    Simular recusa do cliente
+                  </rnd-button>
+                </div>
               } @else {
                 <p class="resolved-note">Resposta demonstrativa registrada: {{ statusLabel(request.status).toLocaleLowerCase('pt-BR') }}.</p>
               }

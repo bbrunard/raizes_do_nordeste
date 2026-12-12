@@ -68,7 +68,7 @@ export class KitchenQueuePage {
     switch (status) {
       case 'confirmed': return 'Iniciar preparo';
       case 'preparing': return 'Marcar como pronto';
-      case 'ready': return 'Registrar retirada';
+      case 'ready': return 'Aguardando retirada';
       default: return 'Avançar';
     }
   }
@@ -86,7 +86,19 @@ export class KitchenQueuePage {
   }
 
   protected advance(order: AdminOrder): void {
-    const advanced = this.service.advanceKitchen(order.id, 'kitchen');
-    this.feedbackText.set(advanced ? `${order.id}: etapa atualizada.` : 'Não foi possível avançar este pedido.');
+  if (order.status === 'ready') {
+    this.feedbackText.set(
+      `${order.id}: preparo concluído. Aguardando confirmação da retirada pelo atendente.`,
+    );
+    return;
+  }
+
+  const advanced = this.service.advanceKitchen(order.id, 'kitchen');
+
+  this.feedbackText.set(
+    advanced
+      ? `${order.id}: etapa atualizada.`
+      : 'Não foi possível avançar este pedido.',
+  );
   }
 }

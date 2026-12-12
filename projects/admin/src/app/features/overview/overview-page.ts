@@ -22,7 +22,15 @@ import { RndStatusBadge } from '@raizes/ui';
       <div class="area-grid">
         <a class="area-card" routerLink="/pedidos"><span class="area-card__index">01 · PEDIDOS</span><h3>Conferência</h3><p>Revise os itens pagos e confirme o que segue à cozinha.</p><span class="area-card__link">Abrir pedidos →</span></a>
         <a class="area-card" routerLink="/cozinha"><span class="area-card__index">02 · PREPARO</span><h3>Fila da cozinha</h3><p>Avance pedidos confirmados entre preparo, pronto e retirada.</p><span class="area-card__link">Abrir cozinha →</span></a>
-        <article class="area-card area-card--upcoming"><span class="area-card__index">03 · GESTÃO</span><h3>Catálogo, unidades e permissões</h3><p>Essas áreas serão construídas na próxima etapa administrativa.</p><span class="upcoming-label">Em desenvolvimento</span></article>
+        <article class="area-card area-card--upcoming">
+          <span class="area-card__index">03 · GESTÃO</span>
+          <h3>Gestão administrativa</h3>
+          <p>
+            Gerencie o catálogo, acompanhe alterações e consulte
+            as propostas de permissões e auditoria.
+          </p>
+          <span class="upcoming-label">Áreas administrativas</span>
+        </article>
       </div>
     </section>
   `,

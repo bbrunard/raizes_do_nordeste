@@ -95,6 +95,9 @@ export class CancelRefundPage {
   }
 
   protected partialAmount(order: AdminOrder): number {
-    return Math.floor(order.totalInCents / 2);
+  const alreadyRefunded = order.refundAmountInCents ?? 0;
+  const remaining = order.totalInCents - alreadyRefunded;
+
+  return alreadyRefunded + Math.max(1, Math.floor(remaining / 2));
   }
 }
