@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import {
   MockCartService,
   MockCatalogService,
+  MockCustomerAuthService,
   MockLocationService,
   MockPromotionService,
   Product,
@@ -62,7 +63,7 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
       </section>
     }
 
-    <div class="menu-layout">
+    <div class="menu-layout" [class.menu-layout--visitor]="!auth.isAuthenticated()">
       <aside class="category-rail" aria-label="Categorias do cardápio">
         <h2>Categorias</h2>
         <div class="category-list">
@@ -155,42 +156,45 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
           </div>
         }
       </section>
-      <aside class="order-summary" aria-labelledby="order-title">
-        <div class="order-summary__heading">
-          <h2 id="order-title">Sua sacola</h2>
-          <span>{{ cart.itemCount() }}</span>
-        </div>
-        @if (cart.lines().length) {
-          <ul class="mini-cart">
-            @for (line of cart.lines(); track line.key) {
-              <li>
-                <span>{{ line.quantity }} × {{ line.product.name }}</span
-                ><strong>{{ format(line.unitPriceInCents * line.quantity) }}</strong>
-              </li>
-            }
-          </ul>
-          <div class="summary-total">
-            <span>Subtotal</span><strong>{{ format(cart.subtotalInCents()) }}</strong>
+      @if (auth.isAuthenticated()) {
+        <aside class="order-summary" aria-labelledby="order-title">
+          <div class="order-summary__heading">
+            <h2 id="order-title">Sua sacola</h2>
+            <span>{{ cart.itemCount() }}</span>
           </div>
-          <p class="summary-caption">
-            Entrega, cupons e taxas, se aplicáveis, são detalhados na sacola e no checkout.
-          </p>
-          <rnd-button [disabled]="!cart.itemCount()" (click)="goToCart()"
-            >Revisar sacola</rnd-button
-          >
-        } @else {
-          <div class="empty-cart">
-            <p>Sua sacola está vazia.</p>
-            <span>Adicione itens disponíveis da unidade para começar.</span>
-          </div>
-        }
-      </aside>
+          @if (cart.lines().length) {
+            <ul class="mini-cart">
+              @for (line of cart.lines(); track line.key) {
+                <li>
+                  <span>{{ line.quantity }} × {{ line.product.name }}</span
+                  ><strong>{{ format(line.unitPriceInCents * line.quantity) }}</strong>
+                </li>
+              }
+            </ul>
+            <div class="summary-total">
+              <span>Subtotal</span><strong>{{ format(cart.subtotalInCents()) }}</strong>
+            </div>
+            <p class="summary-caption">
+              Entrega, cupons e taxas, se aplicáveis, são detalhados na sacola e no checkout.
+            </p>
+            <rnd-button [disabled]="!cart.itemCount()" (click)="goToCart()"
+              >Revisar sacola</rnd-button
+            >
+          } @else {
+            <div class="empty-cart">
+              <p>Sua sacola está vazia.</p>
+              <span>Adicione itens disponíveis da unidade para começar.</span>
+            </div>
+          }
+        </aside>
+      }
     </div>
   `,
   styleUrl: './menu-page.scss',
 })
 export class MenuPage {
   protected readonly cart = inject(MockCartService);
+  protected readonly auth = inject(MockCustomerAuthService);
   private readonly catalog = inject(MockCatalogService);
   private readonly locations = inject(MockLocationService);
   private readonly promotions = inject(MockPromotionService);
@@ -260,6 +264,10 @@ export class MenuPage {
     }
     if (product.modifierGroups?.length) {
       void this.router.navigate(['/produtos', product.id]);
+      return;
+    }
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], { queryParams: { redirect: '/cardapio' } });
       return;
     }
     if (this.cart.add(product)) {

@@ -162,6 +162,10 @@
   gap: 1.5rem;
 }
 
+.menu-layout--visitor {
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+}
+
 .category-rail {
   position: sticky;
   top: 6.25rem;
@@ -411,6 +415,10 @@
 
   .menu-layout {
     grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+
+  .menu-layout--visitor {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .category-rail {

@@ -25,11 +25,23 @@ export const routes: Routes = [
   },
   {
     path: 'carrinho',
+    canActivate: [customerAuthGuard],
+    loadComponent: () => import('./features/cart/cart-page').then((module) => module.CartPage),
+    title: 'Carrinho',
+  },
+  {
+    path: 'cart',
+    canActivate: [customerAuthGuard],
     loadComponent: () => import('./features/cart/cart-page').then((module) => module.CartPage),
     title: 'Carrinho',
   },
   {
     path: 'entrar',
+    loadComponent: () => import('./features/auth/auth-page').then((module) => module.AuthPage),
+    title: 'Entrar ou cadastrar',
+  },
+  {
+    path: 'login',
     loadComponent: () => import('./features/auth/auth-page').then((module) => module.AuthPage),
     title: 'Entrar ou cadastrar',
   },
@@ -42,6 +54,7 @@ export const routes: Routes = [
   },
   {
     path: 'checkout',
+    canActivate: [customerAuthGuard],
     loadComponent: () =>
       import('./features/checkout/checkout-page').then((module) => module.CheckoutPage),
     title: 'Checkout',

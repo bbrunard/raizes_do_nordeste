@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   MockCartService,
@@ -15,10 +16,13 @@ import {
 } from '../../../data/src/public-api';
 import { InMemoryOrderPersistence } from '../../../testing/in-memory-order-persistence';
 import { customerAuthGuard } from './core/customer-auth.guard';
+import { App } from './app';
+import { routes } from './app.routes';
 import { AccountPage } from './features/account/account-page';
 import { CheckoutPage } from './features/checkout/checkout-page';
 import { MenuPage } from './features/menu/menu-page';
 import { OrderTrackingPage } from './features/orders/order-tracking-page';
+import { ProductDetailPage } from './features/product-detail/product-detail-page';
 
 describe('Customer UI, rotas, acessibilidade e responsividade', () => {
   beforeEach(async () => {
@@ -28,30 +32,118 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
         { provide: ORDER_CHANGE_ORIGIN, useValue: 'customer' },
         { provide: ORDER_BROADCAST_FACTORY, useValue: () => undefined },
         provideRouter([
+          { path: '', component: MenuPage },
+          { path: 'login', component: MenuPage },
           { path: 'entrar', component: MenuPage },
+          { path: 'cart', component: MenuPage },
+          { path: 'carrinho', component: MenuPage },
+          { path: 'checkout', component: MenuPage },
+          { path: 'produtos/:id', component: ProductDetailPage },
           { path: 'conta', component: AccountPage },
           { path: 'pedidos/:id', component: OrderTrackingPage },
+          { path: '**', redirectTo: '' },
         ]),
       ],
     }).compileComponents();
     await TestBed.inject(MockOrderRepository).initialize();
   });
 
-  it('protege /conta via customerAuthGuard redirecionando usuário não autenticado para /entrar', () => {
+  it('protege conta, sacola e checkout, e volta a bloquear a sacola após logout', () => {
     const auth = TestBed.inject(MockCustomerAuthService);
     auth.logout();
+    const router = TestBed.inject(Router);
 
-    const result = TestBed.runInInjectionContext(() =>
-      customerAuthGuard({} as never, { url: '/conta' } as never),
-    );
-    expect(result instanceof UrlTree).toBe(true);
-    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/entrar?redirect=%2Fconta');
+    for (const path of ['/conta', '/carrinho', '/cart', '/checkout']) {
+      const result = TestBed.runInInjectionContext(() =>
+        customerAuthGuard({} as never, { url: path } as never),
+      );
+      expect(result instanceof UrlTree).toBe(true);
+      expect(router.serializeUrl(result as UrlTree)).toBe(`/login?redirect=${encodeURIComponent(path)}`);
+    }
 
     auth.loginAsDemo();
-    const allowed = TestBed.runInInjectionContext(() =>
-      customerAuthGuard({} as never, { url: '/conta' } as never),
+    for (const path of ['/conta', '/carrinho', '/cart', '/checkout']) {
+      expect(
+        TestBed.runInInjectionContext(() =>
+          customerAuthGuard({} as never, { url: path } as never),
+        ),
+      ).toBe(true);
+    }
+
+    auth.logout();
+    const loggedOut = TestBed.runInInjectionContext(() =>
+      customerAuthGuard({} as never, { url: '/cart' } as never),
     );
-    expect(allowed).toBe(true);
+    expect(router.serializeUrl(loggedOut as UrlTree)).toBe('/login?redirect=%2Fcart');
+  });
+
+  it('oculta o acesso a sacola e só libera após logar', () => {
+    const auth = TestBed.inject(MockCustomerAuthService);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.bag-link')).toBeNull();
+
+    auth.loginAsDemo();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.bag-link')).not.toBeNull();
+
+    auth.logout();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.bag-link')).toBeNull();
+  });
+
+  it('permite navegar pelo catálogo sem login', () => {
+    const auth = TestBed.inject(MockCustomerAuthService);
+    const fixture = TestBed.createComponent(MenuPage);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.menu-results')).not.toBeNull();
+    expect(el.querySelector('.order-summary')).toBeNull();
+    expect(el.querySelector('.menu-layout')?.classList).toContain('menu-layout--visitor');
+
+    auth.loginAsDemo();
+    fixture.detectChanges();
+    expect(el.querySelector('.order-summary')).not.toBeNull();
+    expect(el.querySelector('.menu-layout')?.classList).not.toContain('menu-layout--visitor');
+
+    auth.logout();
+    fixture.detectChanges();
+    expect(el.querySelector('.order-summary')).toBeNull();
+  });
+
+  it('exige login antes de adicionar produto e libera após autenticar', async () => {
+    const auth = TestBed.inject(MockCustomerAuthService);
+    const cart = TestBed.inject(MockCartService);
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/produtos/sample-01', ProductDetailPage);
+    let addButton = harness.routeNativeElement?.querySelector(
+      'rnd-button button',
+    ) as HTMLButtonElement;
+    expect(addButton.disabled).toBe(false);
+    addButton.click();
+    await harness.fixture.whenStable();
+
+    expect(cart.lines()).toHaveLength(0);
+    expect(router.url).toBe('/login?redirect=%2Fprodutos%2Fsample-01');
+
+    auth.loginAsDemo();
+    await harness.navigateByUrl('/produtos/sample-01', ProductDetailPage);
+    addButton = harness.routeNativeElement?.querySelector('rnd-button button') as HTMLButtonElement;
+    addButton.click();
+    await harness.fixture.whenStable();
+
+    expect(cart.lines()).toHaveLength(1);
+    expect(router.url).toBe('/carrinho');
+  });
+
+  it('configura cart e login nas rotas Customer', () => {
+    expect(routes.find((route) => route.path === 'cart')?.canActivate).toContain(customerAuthGuard);
+    expect(routes.find((route) => route.path === 'carrinho')?.canActivate).toContain(customerAuthGuard);
+    expect(routes.find((route) => route.path === 'login')).toBeDefined();
   });
 
   it('MenuPage exibe unidade selecionada, promoções vigentes e variação de disponibilidade ao trocar unidade', () => {

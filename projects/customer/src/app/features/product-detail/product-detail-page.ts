@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   MockCartService,
   MockCatalogService,
+  MockCustomerAuthService,
   MockLocationService,
   ProductModifierGroup,
   ProductModifierOption,
@@ -141,6 +142,7 @@ export class ProductDetailPage {
   private readonly catalog = inject(MockCatalogService);
   private readonly locations = inject(MockLocationService);
   private readonly cart = inject(MockCartService);
+  private readonly auth = inject(MockCustomerAuthService);
   private readonly routeParams = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -240,6 +242,12 @@ export class ProductDetailPage {
   protected addToCart(): void {
     const product = this.product();
     if (!product || !this.canAdd()) return;
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], {
+        queryParams: { redirect: `/produtos/${product.id}` },
+      });
+      return;
+    }
     let added = false;
     for (let i = 0; i < this.quantity(); i += 1) {
       added = this.cart.add(product, this.selectedOptions(), this.note()) || added;

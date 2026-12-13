@@ -45,11 +45,13 @@
         }
         <span>{{ accountLabel() }}</span>
       </a>
-      <a class="bag-link" routerLink="/carrinho" aria-label="Sacola, {{ cart.itemCount() }} itens">
-        <svg lucideShoppingBag size="18" aria-hidden="true"></svg>
-        <span>Sacola</span>
-        <span class="cart-count">{{ cart.itemCount() }}</span>
-      </a>
+      @if (auth.isAuthenticated()) {
+        <a class="bag-link" routerLink="/carrinho" aria-label="Sacola, {{ cart.itemCount() }} itens">
+          <svg lucideShoppingBag size="18" aria-hidden="true"></svg>
+          <span>Sacola</span>
+          <span class="cart-count">{{ cart.itemCount() }}</span>
+        </a>
+      }
     </div>
   </div>
 </header>
