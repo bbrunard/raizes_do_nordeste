@@ -4,6 +4,7 @@ import {
   AdminOrder,
   AdminRole,
   AuditEvent,
+  AuditOperationType,
   CartLine,
   OrderStatus,
   PaymentStatus,
@@ -12,6 +13,7 @@ import {
 } from './models';
 import { DEMONSTRATION_LOCATIONS } from './mock-location.service';
 import { MockLoyaltyService } from './mock-loyalty.service';
+import { MockOrderRepository } from './mock-order-repository';
 
 function sampleLine(productIndex: number, quantity: number): CartLine {
   const product = SAMPLE_PRODUCTS[productIndex];
@@ -51,23 +53,24 @@ function seedOrder(
   refundStatus: AdminOrder['refundStatus'] = 'none',
   substitution?: AdminOrder['substitution'],
   customerId?: string,
+  locationIndex = 0,
 ): AdminOrder {
+  const totalInCents = items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0);
   return {
     id,
+    revision: 1,
+    origin: 'admin_demo',
     status,
     paymentStatus,
     customerId,
     paymentMethod: 'pix',
     fulfillmentType: 'pickup',
-    storeLocation: DEMONSTRATION_LOCATIONS[0],
+    storeLocation: DEMONSTRATION_LOCATIONS[locationIndex] ?? DEMONSTRATION_LOCATIONS[0],
     customerName,
     createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     items,
-    totalInCents: items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0),
-    paymentAmountInCents: items.reduce(
-      (sum, item) => sum + item.unitPriceInCents * item.quantity,
-      0,
-    ),
+    totalInCents,
+    paymentAmountInCents: totalInCents,
     refundStatus,
     substitution,
   };
@@ -97,6 +100,10 @@ const DEMO_ADMIN_ORDERS: readonly AdminOrder[] = [
     'Lia (demonstração)',
     [sampleLine(3, 1)],
     3,
+    'none',
+    undefined,
+    undefined,
+    1,
   ),
   seedOrder(
     'RN-DEMO-203',
@@ -153,18 +160,10 @@ const DEMO_ADMIN_ORDERS: readonly AdminOrder[] = [
   ),
 ];
 
-const ALLOWED_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
-  awaiting_review: ['confirmed', 'cancelled'],
-  confirmed: ['preparing', 'cancelled'],
-  preparing: ['ready', 'cancelled'],
-  ready: ['cancelled'],
-  completed: [],
-  cancelled: [],
-};
-
 @Injectable({ providedIn: 'root' })
 export class MockAdminOrderService {
-  readonly orders = signal<readonly AdminOrder[]>(DEMO_ADMIN_ORDERS);
+  private readonly repository = inject(MockOrderRepository);
+  readonly orders = this.repository.orders;
   readonly auditEvents = signal<readonly AuditEvent[]>([]);
   readonly loyaltyService = inject(MockLoyaltyService);
   readonly waitingForReview = computed(() =>
@@ -187,8 +186,35 @@ export class MockAdminOrderService {
   );
   private auditSequence = 1;
 
-  confirmForKitchen(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
-    const order = this.findById(orderId);
+  private seedPromise?: Promise<void>;
+
+  initialize(): Promise<void> {
+    if (!this.seedPromise) {
+      const seedOrders = async (): Promise<void> => {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            await this.repository.seed(DEMO_ADMIN_ORDERS);
+            return;
+          } catch (error) {
+            if (attempt === 2) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+          }
+        }
+      };
+      this.seedPromise = seedOrders().catch((error: unknown) => {
+        this.seedPromise = undefined;
+        throw error;
+      });
+    }
+    return this.seedPromise;
+  }
+
+  async confirmForKitchen(
+    orderId: string,
+    actorRole: AdminRole = 'attendant',
+    actorName?: string,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
     if (
       !order ||
       !['attendant', 'manager', 'network_admin'].includes(actorRole) ||
@@ -197,33 +223,51 @@ export class MockAdminOrderService {
       (order.substitution && order.substitution.status === 'pending')
     )
       return false;
-    this.updateStatus(orderId, 'confirmed', actorRole, 'Pedido conferido e enviado à cozinha');
-    return true;
+    return this.updateStatus(
+      orderId,
+      order.revision,
+      'confirmed',
+      actorRole,
+      'Pedido conferido e enviado à cozinha',
+      'order_review',
+      actorName,
+      `Unidade ${order.storeLocation.city}/${order.storeLocation.state}`,
+    );
   }
 
-  advanceKitchen(orderId: string, actorRole: AdminRole = 'kitchen'): boolean {
-    const order = this.findById(orderId);
+  async advanceKitchen(
+    orderId: string,
+    actorRole: AdminRole = 'kitchen',
+    actorName?: string,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
 
     if (!order || !['kitchen', 'manager', 'network_admin'].includes(actorRole)) return false;
 
-    // A cozinha só pode iniciar ou finalizar o preparo.
     if (!['confirmed', 'preparing'].includes(order.status)) return false;
 
-    const next = ALLOWED_TRANSITIONS[order.status][0];
+    const next: OrderStatus = order.status === 'confirmed' ? 'preparing' : 'ready';
 
     if (!next) return false;
 
-    this.updateStatus(orderId, next, actorRole, this.transitionLabel(next));
-
-    return true;
+    return this.updateStatus(
+      orderId,
+      order.revision,
+      next,
+      actorRole,
+      this.transitionLabel(next),
+      'kitchen_progress',
+      actorName,
+      `Transição ${order.status} → ${next}`,
+    );
   }
 
-  registerPickup(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
-    return this.confirmPickup(orderId, actorRole);
+  registerPickup(orderId: string, actorRole: AdminRole = 'attendant', actorName?: string): Promise<boolean> {
+    return this.confirmPickup(orderId, actorRole, actorName);
   }
 
-  confirmPickup(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
-    const order = this.findById(orderId);
+  async confirmPickup(orderId: string, actorRole: AdminRole = 'attendant', actorName?: string): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
 
     if (!order || order.status !== 'ready') {
       return false;
@@ -233,7 +277,19 @@ export class MockAdminOrderService {
       return false;
     }
 
-    this.updateStatus(orderId, 'completed', actorRole, 'Retirada do pedido confirmada');
+    const completed = await this.updateStatus(
+      orderId,
+      order.revision,
+      'completed',
+      actorRole,
+      'Retirada do pedido confirmada',
+      'pickup_confirmation',
+      actorName,
+      order.customerId
+        ? `Cliente ${order.customerId} elegível ao crédito de fidelidade`
+        : 'Pedido demonstrativo sem vínculo de fidelidade',
+    );
+    if (!completed) return false;
 
     if (order.customerId) {
       const points = Math.floor(order.totalInCents / 100);
@@ -246,37 +302,102 @@ export class MockAdminOrderService {
     return true;
   }
 
-  cancelOrder(orderId: string, actorRole: AdminRole = 'manager'): boolean {
-    const order = this.findById(orderId);
+  async resolveInconclusivePayment(
+    orderId: string,
+    result: 'approved' | 'declined',
+    actorRole: AdminRole = 'manager',
+    actorName?: string,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
+    if (
+      !order ||
+      !['attendant', 'manager', 'network_admin'].includes(actorRole) ||
+      order.paymentStatus !== 'inconclusive'
+    ) {
+      return false;
+    }
+
+    let lateApprovalOnCancelled = false;
+    const updated = await this.repository.update(orderId, order.revision, (current) => {
+      if (current.paymentStatus !== 'inconclusive') return undefined;
+      lateApprovalOnCancelled = current.status === 'cancelled' && result === 'approved';
+      return {
+        ...current,
+        paymentStatus: result,
+        ...(lateApprovalOnCancelled
+          ? {
+              refundStatus: 'requested' as const,
+              refundAmountInCents: current.refundAmountInCents ?? 0,
+              needsRefundOnApproval: true,
+            }
+          : {}),
+      };
+    });
+    if (!updated) return false;
+
+    this.recordAudit(
+      orderId,
+      lateApprovalOnCancelled
+        ? 'Pagamento inconclusivo confirmado após cancelamento; solicitação de estorno aberta'
+        : result === 'approved'
+          ? 'Pagamento inconclusivo resolvido como aprovado na demonstração'
+          : 'Pagamento inconclusivo resolvido como recusado na demonstração',
+      actorRole,
+      'payment_resolution',
+      actorName,
+      lateApprovalOnCancelled
+        ? 'Regra 3.6: aprovação posterior a cancelamento requer estorno'
+        : `Resultado simulado: ${result}`,
+    );
+
+    return true;
+  }
+
+  async cancelOrder(
+    orderId: string,
+    actorRole: AdminRole = 'manager',
+    reason = 'Cancelamento administrativo registrado na demonstração',
+    actorName?: string,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
     if (
       !order ||
       !['manager', 'network_admin'].includes(actorRole) ||
       ['completed', 'cancelled'].includes(order.status)
     )
       return false;
-    this.orders.update((current) =>
-      current.map((item) =>
-        item.id === orderId
-          ? {
-              ...item,
-              status: 'cancelled' as const,
-              refundStatus:
-                item.paymentStatus === 'approved' ? ('requested' as const) : item.refundStatus,
-              refundAmountInCents: item.paymentStatus === 'approved' ? 0 : item.refundAmountInCents,
-            }
-          : item,
-      ),
-    );
+    let wasInconclusive = false;
+    const cancelled = await this.repository.update(orderId, order.revision, (current) => {
+      if (['completed', 'cancelled'].includes(current.status)) return undefined;
+      wasInconclusive = current.paymentStatus === 'inconclusive';
+      return {
+        ...current,
+        status: 'cancelled',
+        cancelledBy: actorRole,
+        cancellationReason: reason.trim() || undefined,
+        refundStatus:
+          current.paymentStatus === 'approved' ? ('requested' as const) : current.refundStatus,
+        refundAmountInCents:
+          current.paymentStatus === 'approved' ? 0 : current.refundAmountInCents,
+        ...(wasInconclusive ? { needsRefundOnApproval: true } : {}),
+      };
+    });
+    if (!cancelled) return false;
     this.recordAudit(
       orderId,
-      'Cancelamento registrado; análise financeira segue separada',
+      wasInconclusive
+        ? 'Cancelamento registrado com pagamento inconclusivo; monitorar estorno se houver aprovação posterior'
+        : 'Cancelamento registrado; análise financeira segue separada',
       actorRole,
+      'cancellation',
+      actorName,
+      reason.trim() || `Estado anterior: ${order.status}`,
     );
     return true;
   }
 
-  beginRefund(orderId: string, actorRole: AdminRole = 'manager'): boolean {
-    const order = this.findById(orderId);
+  async beginRefund(orderId: string, actorRole: AdminRole = 'manager', actorName?: string): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
 
     if (
       !order ||
@@ -288,18 +409,26 @@ export class MockAdminOrderService {
       return false;
     }
 
-    this.updateRefund(orderId, 'processing', order.refundAmountInCents ?? 0);
+    if (!(await this.updateRefund(orderId, order.revision, 'processing', order.refundAmountInCents ?? 0))) return false;
 
-    this.recordAudit(orderId, 'Análise de estorno iniciada', actorRole);
+    this.recordAudit(
+      orderId,
+      'Análise de estorno iniciada',
+      actorRole,
+      'refund',
+      actorName,
+      `Pago: R$ ${((order.paymentAmountInCents ?? order.totalInCents) / 100).toFixed(2)}`,
+    );
     return true;
   }
 
-  completeRefund(
+  async completeRefund(
     orderId: string,
     amountInCents: number,
     actorRole: AdminRole = 'manager',
-  ): boolean {
-    const order = this.findById(orderId);
+    actorName?: string,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
 
     if (
       !order ||
@@ -309,31 +438,28 @@ export class MockAdminOrderService {
       return false;
     }
 
-    const alreadyRefunded = order.refundAmountInCents ?? 0;
+    let paidAmount = 0;
+    let isFullRefund = false;
 
     // O valor recebido representa o total acumulado, não apenas a parcela atual.
-    if (
-      !Number.isSafeInteger(amountInCents) ||
-      amountInCents <= alreadyRefunded ||
-      amountInCents > (order.paymentAmountInCents ?? order.totalInCents)
-    ) {
-      return false;
-    }
-
-    const isFullRefund = amountInCents === (order.paymentAmountInCents ?? order.totalInCents);
-
-    this.orders.update((current) =>
-      current.map((item) =>
-        item.id === orderId
-          ? {
-              ...item,
-              refundStatus: isFullRefund ? ('refunded' as const) : ('partial' as const),
-              refundAmountInCents: amountInCents,
-              paymentStatus: isFullRefund ? ('refunded' as const) : item.paymentStatus,
-            }
-          : item,
-      ),
-    );
+    const updated = await this.repository.update(orderId, order.revision, (current) => {
+      if (current.refundStatus !== 'processing') return undefined;
+      const alreadyRefunded = current.refundAmountInCents ?? 0;
+      paidAmount = current.paymentAmountInCents ?? current.totalInCents;
+      if (
+        !Number.isSafeInteger(amountInCents) ||
+        amountInCents <= alreadyRefunded ||
+        amountInCents > paidAmount
+      ) return undefined;
+      isFullRefund = amountInCents === paidAmount;
+      return {
+        ...current,
+        refundStatus: isFullRefund ? 'refunded' : 'partial',
+        refundAmountInCents: amountInCents,
+        paymentStatus: isFullRefund ? 'refunded' : current.paymentStatus,
+      };
+    });
+    if (!updated) return false;
 
     this.recordAudit(
       orderId,
@@ -341,17 +467,21 @@ export class MockAdminOrderService {
         ? 'Estorno total concluído na demonstração'
         : 'Estorno parcial registrado na demonstração',
       actorRole,
+      'refund',
+      actorName,
+      `Acumulado estornado: ${amountInCents} centavos de ${paidAmount} centavos`,
     );
 
     return true;
   }
 
-  recordSubstitutionDecision(
+  async recordSubstitutionDecision(
     orderId: string,
     status: Exclude<SubstitutionStatus, 'pending'>,
     actorRole: AdminRole = 'attendant',
-  ): boolean {
-    const order = this.findById(orderId);
+    actorName?: string,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
     if (
       !order?.substitution ||
       order.status !== 'awaiting_review' ||
@@ -362,71 +492,98 @@ export class MockAdminOrderService {
     )
       return false;
 
-    const substitution = order.substitution;
-    const items = [...(order.items ?? [])];
+    let substitution = order.substitution;
+    let totalInCents = order.totalInCents;
+    let allItemsRemoved = false;
+    let cheaperAccepted = false;
+    let moreExpensiveAccepted = false;
 
-    if (status === 'accepted') {
-      const index = items.findIndex(
-        (item) => item.product.name === substitution.originalProductName,
-      );
-      if (index < 0) return false;
-      const original = items[index];
-      const unitPriceInCents = original.unitPriceInCents + substitution.priceDifferenceInCents;
-      if (!Number.isSafeInteger(unitPriceInCents) || unitPriceInCents < 0) return false;
-      items[index] = {
-        ...original,
-        product: {
-          ...original.product,
-          id: `substitute-${orderId}`,
-          name: substitution.suggestedProductName,
-          priceInCents: unitPriceInCents,
-        },
-        unitPriceInCents,
-      };
-    } else {
-      const index = items.findIndex(
-        (item) => item.product.name === substitution.originalProductName,
-      );
-      if (index < 0) return false;
-      items.splice(index, 1);
-    }
+    const updated = await this.repository.update(orderId, order.revision, (current) => {
+      if (
+        current.status !== 'awaiting_review' ||
+        current.paymentStatus !== 'approved' ||
+        current.substitution?.status !== 'pending'
+      ) return undefined;
 
-    const totalInCents = items.reduce(
-      (sum, item) => sum + item.unitPriceInCents * item.quantity,
-      0,
-    );
-    const allItemsRemoved = status === 'declined' && items.length === 0;
-    this.orders.update((current) =>
-      current.map((item) =>
-        item.id === orderId
+      substitution = current.substitution;
+      const items = [...(current.items ?? [])];
+      const index = items.findIndex((item) => item.product.name === substitution!.originalProductName);
+      if (index < 0) return undefined;
+
+      if (status === 'accepted') {
+        const original = items[index];
+        const unitPriceInCents = original.unitPriceInCents + substitution.priceDifferenceInCents;
+        if (!Number.isSafeInteger(unitPriceInCents) || unitPriceInCents < 0) return undefined;
+        items[index] = {
+          ...original,
+          product: {
+            ...original.product,
+            id: `substitute-${orderId}`,
+            name: substitution.suggestedProductName,
+            priceInCents: unitPriceInCents,
+          },
+          unitPriceInCents,
+        };
+      } else {
+        items.splice(index, 1);
+      }
+
+      totalInCents = items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0);
+      allItemsRemoved = status === 'declined' && items.length === 0;
+      const paidAmount = current.paymentAmountInCents ?? current.totalInCents;
+      cheaperAccepted = status === 'accepted' && totalInCents < paidAmount;
+      moreExpensiveAccepted = status === 'accepted' && totalInCents > paidAmount;
+
+      return {
+        ...current,
+        items,
+        totalInCents,
+        paymentAmountInCents: moreExpensiveAccepted ? totalInCents : paidAmount,
+        ...((status === 'declined' || cheaperAccepted) && current.paymentStatus === 'approved'
           ? {
-              ...item,
-              items,
-              totalInCents,
-              paymentAmountInCents:
-                status === 'accepted'
-                  ? totalInCents
-                  : (item.paymentAmountInCents ?? item.totalInCents),
-              ...(status === 'declined' && item.paymentStatus === 'approved'
-                ? {
-                    refundStatus: 'requested' as const,
-                    refundAmountInCents: item.refundAmountInCents ?? 0,
-                  }
-                : {}),
-              substitution: { ...substitution, status },
-              ...(allItemsRemoved ? { status: 'cancelled' as const } : {}),
+              refundStatus: 'requested' as const,
+              refundAmountInCents: current.refundAmountInCents ?? 0,
             }
-          : item,
-      ),
-    );
+          : {}),
+        substitution: {
+          ...substitution,
+          status,
+          ...(moreExpensiveAccepted ? { complementaryChargeSimulated: true } : {}),
+        },
+        ...(allItemsRemoved ? { status: 'cancelled' as const } : {}),
+      };
+    });
+    if (!updated) return false;
     const action =
       status === 'accepted'
-        ? 'Substituição aceita; item e total atualizados na demonstração'
+        ? moreExpensiveAccepted
+          ? 'Substituição com acréscimo autorizada; cobrança complementar simulada na demonstração'
+          : cheaperAccepted
+            ? 'Substituição de menor valor aceita; diferença encaminhada para estorno parcial'
+            : 'Substituição aceita; item e total atualizados na demonstração'
         : allItemsRemoved
           ? 'Substituição recusada; pedido cancelado porque não restaram itens'
           : 'Substituição recusada; item indisponível removido e total atualizado';
-    this.recordAudit(orderId, action, actorRole);
+    this.recordAudit(
+      orderId,
+      action,
+      actorRole,
+      'substitution',
+      actorName,
+      `${substitution.originalProductName} → ${substitution.suggestedProductName} (dif.: ${substitution.priceDifferenceInCents} centavos)`,
+    );
     return true;
+  }
+
+  recordOperationalEvent(
+    resourceId: string,
+    action: string,
+    actorRole: AdminRole,
+    operationType: AuditOperationType,
+    context?: string,
+    actorName?: string,
+  ): void {
+    this.recordAudit(resourceId, action, actorRole, operationType, actorName, context);
   }
 
   refundOrders(status?: RefundStatus): readonly AdminOrder[] {
@@ -442,40 +599,59 @@ export class MockAdminOrderService {
   }
 
   findById(orderId: string): AdminOrder | undefined {
-    return this.orders().find((order) => order.id === orderId);
+    return this.repository.findById(orderId);
   }
 
-  private updateStatus(
+  getById(orderId: string): Promise<AdminOrder | undefined> {
+    return this.repository.getById(orderId);
+  }
+
+  private async updateStatus(
     orderId: string,
+    expectedRevision: number,
     status: OrderStatus,
     actorRole: AdminRole,
     action: string,
-  ): void {
-    this.orders.update((current) =>
-      current.map((order) => (order.id === orderId ? { ...order, status } : order)),
-    );
-    this.recordAudit(orderId, action, actorRole);
+    operationType: AuditOperationType,
+    actorName?: string,
+    context?: string,
+  ): Promise<boolean> {
+    const updated = await this.repository.update(orderId, expectedRevision, (order) => ({ ...order, status }));
+    if (!updated) return false;
+    this.recordAudit(orderId, action, actorRole, operationType, actorName, context);
+    return true;
   }
 
-  private updateRefund(
+  private async updateRefund(
     orderId: string,
+    expectedRevision: number,
     refundStatus: RefundStatus,
     refundAmountInCents: number,
-  ): void {
-    this.orders.update((current) =>
-      current.map((order) =>
-        order.id === orderId ? { ...order, refundStatus, refundAmountInCents } : order,
-      ),
-    );
+  ): Promise<boolean> {
+    return this.repository.update(orderId, expectedRevision, (order) => ({
+      ...order,
+      refundStatus,
+      refundAmountInCents,
+    }));
   }
 
-  private recordAudit(orderId: string, action: string, actorRole: AdminRole): void {
+  private recordAudit(
+    orderId: string,
+    action: string,
+    actorRole: AdminRole,
+    operationType?: AuditOperationType,
+    actorName?: string,
+    context?: string,
+  ): void {
     this.auditEvents.update((events) => [
       {
         id: `audit-${this.auditSequence++}`,
         orderId,
         action,
         actorRole,
+        actorName,
+        operationType,
+        context,
         createdAt: new Date().toISOString(),
       },
       ...events,

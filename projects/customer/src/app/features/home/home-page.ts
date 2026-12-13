@@ -1,10 +1,10 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { RndButton, RndStatusBadge } from '@raizes/ui';
 
 @Component({
   selector: 'rnd-home-page',
-  imports: [RndButton, RndStatusBadge],
+  imports: [RouterLink, RndButton, RndStatusBadge],
   template: `
     <section class="intro" aria-labelledby="page-title">
       <div class="intro__copy">
@@ -41,7 +41,7 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
         Explore o cardápio, personalize os itens, selecione uma unidade e escolha retirada ou
         entrega antes de acompanhar o pedido.
       </p>
-      <span class="text-link">Customer App · mapa de telas</span>
+      <a class="text-link" routerLink="/cardapio">Explorar cardápio →</a>
     </section>
   `,
   styleUrl: './home-page.scss',

@@ -1,6 +1,6 @@
 # Raízes do Nordeste — workspace Angular
 
-Workspace Angular com duas aplicações que podem ser servidas e compiladas separadamente e duas bibliotecas locais compartilhadas. A primeira etapa navegável cobre o cardápio, personalização, carrinho, unidade, retirada/entrega, checkout e acompanhamento demonstrativos no Customer App; conferência, fila da cozinha, substituições, cancelamentos/estornos e auditoria local no Admin.
+Workspace Angular com duas aplicações e duas bibliotecas locais compartilhadas. Customer reúne cardápio, personalização, carrinho, seleção de unidade, retirada/entrega, checkout e acompanhamento demonstrativos. Admin reúne conferência de pedidos, fila da cozinha, substituições, cancelamentos/estornos e auditoria local.
 
 ## Aplicações e bibliotecas
 
@@ -8,6 +8,10 @@ Workspace Angular com duas aplicações que podem ser servidas e compiladas sepa
 - `admin`: estrutura administrativa e navegação operacional.
 - `ui` (`@raizes/ui`): tokens Sass, `rnd-button`, `rnd-status-badge`, `rnd-alert`, `rnd-product-card` e `rnd-quantity-stepper`.
 - `data` (`@raizes/data`): modelos de domínio, serviços locais de catálogo/carrinho/unidades/pedido/operação administrativa e dados marcados como demonstração.
+
+## Configuração de desenvolvimento
+
+As configurações de build e deploy ficam em `angular.json`, `package.json` e `vercel.json`. O arquivo `.vscode/mcp.json` é uma configuração opcional do VS Code para iniciar o servidor MCP do Angular CLI; não é necessário para executar ou publicar as aplicações.
 
 ## Fluxos disponíveis
 
@@ -31,9 +35,9 @@ Para iniciar o painel administrativo em outro terminal:
 npm run start:admin
 ```
 
-Os comandos `build:customer`, `build:admin`, `build:ui` e `build:data` compilam cada projeto separadamente.
+Os comandos `build:customer`, `build:admin`, `build:ui` e `build:data` compilam cada projeto separadamente. `npm run build:site` compila Customer e Admin para publicação no Vercel.
 
-Execute os testes automatizados dos serviços compartilhados com `npm test`.
+Execute a suíte de testes com `npm test`. Para servir localmente os arquivos compilados de Customer e Admin, execute `npm run build:site` e depois `npm run preview:dist`. O preview fica disponível em `http://127.0.0.1:4173/customer/` e `http://127.0.0.1:4173/admin/`.
 
 ## Organização sugerida para as próximas features
 

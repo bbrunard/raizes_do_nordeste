@@ -1,27 +1,34 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { AdminOrder, MockAdminOrderService, SubstitutionStatus, formatBRL } from '@raizes/data';
-import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+import { Component, inject, signal } from '@angular/core';
+import {
+  AdminOrder,
+  MockAdminOrderService,
+  MockAdminSessionService,
+  SubstitutionStatus,
+  formatBRL,
+} from '@raizes/data';
+import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
 
 @Component({
   selector: 'rnd-substitution-review-page',
-  imports: [RndButton, RndStatusBadge],
+  imports: [RndAlert, RndButton, RndStatusBadge],
   template: `
     <div class="page-heading">
       <div>
         <p class="eyebrow">OPERAÇÃO · SUBSTITUIÇÕES</p>
         <h1>Pedidos com substituição</h1>
         <p class="lead">
-          Compare o item sugerido e a diferença de valor antes de registrar uma resposta.
+          Compare o item sugerido e a diferença de valor antes de registrar a autorização do cliente.
         </p>
       </div>
       <rnd-status-badge tone="warning">Dados de demonstração</rnd-status-badge>
     </div>
-    <div class="demo-notice" role="note">
-      <strong>Fluxo demonstrativo.</strong>
-      O painel registra respostas simuladas. Em produção, a substituição só poderá ser aceita após
-      autorização explícita do cliente. Aumento de preço exige autorização específica para a
-      diferença.
-    </div>
+
+    <rnd-alert tone="warning" class="admin-notice">
+      <strong>Fluxo demonstrativo.</strong> Substituição mais cara exige autorização expressa (com
+      cobrança complementar simulada). Substituição mais barata encaminha a diferença para estorno
+      parcial.
+    </rnd-alert>
+
     @if (feedback()) {
       <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p>
     }
@@ -53,23 +60,34 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
                 class="price-difference"
                 [class.price-difference--increase]="request.priceDifferenceInCents > 0"
               >
-                <span>Diferença demonstrativa</span
-                ><strong>{{ differenceLabel(request.priceDifferenceInCents) }}</strong>
+                <span>Diferença demonstrativa</span>
+                <strong>{{ differenceLabel(request.priceDifferenceInCents) }}</strong>
               </div>
               @if (request.status === 'pending') {
                 <p class="authorization-note">
                   {{
                     request.priceDifferenceInCents > 0
-                      ? 'Registre aceite somente depois de receber a autorização do cliente para o valor maior.'
-                      : 'Registre a decisão do cliente antes de finalizar a troca.'
+                      ? 'Registre aceite somente após autorização expressa do cliente para cobrança complementar simulada.'
+                      : 'Registre a decisão do cliente. Se menor valor, a diferença seguirá para estorno parcial.'
                   }}
                 </p>
                 <div class="decision-actions">
-                  <rnd-button (click)="resolve(order, 'accepted')">
-                    Simular autorização recebida
+                  <rnd-button
+                    [disabled]="!session.can('manage_substitutions')"
+                    (click)="resolve(order, 'accepted')"
+                  >
+                    {{
+                      request.priceDifferenceInCents > 0
+                        ? 'Simular autorização + acréscimo'
+                        : 'Simular autorização recebida'
+                    }}
                   </rnd-button>
 
-                  <rnd-button variant="secondary" (click)="resolve(order, 'declined')">
+                  <rnd-button
+                    variant="secondary"
+                    [disabled]="!session.can('manage_substitutions')"
+                    (click)="resolve(order, 'declined')"
+                  >
                     Simular recusa do cliente
                   </rnd-button>
                 </div>
@@ -78,9 +96,13 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
                   {{
                     request.status === 'declined'
                       ? 'Item indisponível removido do total. Se houve pagamento aprovado, uma solicitação de estorno demonstrativo foi aberta.'
-                      : 'Resposta demonstrativa registrada: ' +
-                        statusLabel(request.status).toLocaleLowerCase('pt-BR') +
-                        '.'
+                      : request.priceDifferenceInCents < 0
+                        ? 'Substituição de menor valor aceita; diferença encaminhada para estorno parcial.'
+                        : request.complementaryChargeSimulated
+                          ? 'Substituição aceita com cobrança complementar simulada na demonstração.'
+                          : 'Resposta demonstrativa registrada: ' +
+                            statusLabel(request.status).toLocaleLowerCase('pt-BR') +
+                            '.'
                   }}
                 </p>
               }
@@ -99,6 +121,7 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
 })
 export class SubstitutionReviewPage {
   protected readonly service = inject(MockAdminOrderService);
+  protected readonly session = inject(MockAdminSessionService);
   protected readonly feedback = signal('');
   protected readonly format = formatBRL;
 
@@ -122,11 +145,20 @@ export class SubstitutionReviewPage {
     return 'warning';
   }
 
-  protected resolve(order: AdminOrder, status: 'accepted' | 'declined'): void {
-    this.feedback.set(
-      this.service.recordSubstitutionDecision(order.id, status, 'attendant')
-        ? `Resposta simulada registrada para ${order.id}.`
-        : 'Esta solicitação já recebeu uma resposta.',
-    );
+  protected async resolve(order: AdminOrder, status: 'accepted' | 'declined'): Promise<void> {
+    try {
+      this.feedback.set(
+        await this.service.recordSubstitutionDecision(
+          order.id,
+          status,
+          this.session.currentRole(),
+          this.session.actorName(),
+        )
+          ? `Resposta simulada registrada para ${order.id}.`
+          : 'Esta solicitação já recebeu resposta ou o papel não tem permissão.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a substituição. Tente novamente.');
+    }
   }
 }

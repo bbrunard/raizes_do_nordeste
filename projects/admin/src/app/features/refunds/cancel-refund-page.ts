@@ -1,11 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { AdminOrder, MockAdminOrderService, formatBRL } from '@raizes/data';
-import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+import {
+  AdminOrder,
+  MockAdminOrderService,
+  MockAdminSessionService,
+  formatBRL,
+} from '@raizes/data';
+import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
 
 @Component({
   selector: 'rnd-cancel-refund-page',
-  imports: [NgTemplateOutlet, RndButton, RndStatusBadge],
+  imports: [NgTemplateOutlet, RndAlert, RndButton, RndStatusBadge],
   template: `
     <ng-template #cancelableOrderCard let-order>
       <article class="order-card">
@@ -13,13 +18,50 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
           <div>
             <span class="order-id">{{ order.id }}</span>
             <h3>{{ order.customerName }}</h3>
+            <p class="order-meta">
+              {{ order.storeLocation.city }}/{{ order.storeLocation.state }} ·
+              Pagamento: {{ paymentLabel(order.paymentStatus) }}
+            </p>
           </div>
           <rnd-status-badge tone="info">{{ statusLabel(order.status) }}</rnd-status-badge>
         </div>
-        <p class="order-copy">Total: {{ format(order.totalInCents) }}</p>
-        <rnd-button size="compact" variant="secondary" (click)="confirmCancellation(order)"
-          >Cancelar pedido</rnd-button
-        >
+
+        <div class="order-value">
+          <span>Total demonstrativo</span>
+          <strong>{{ format(order.totalInCents) }}</strong>
+        </div>
+
+        @if (pendingCancellation() === order.id) {
+          <div class="confirmation" role="region" aria-label="Confirmar cancelamento">
+            <p>
+              Confirmar o cancelamento de <strong>{{ order.id }}</strong>?
+              {{
+                order.paymentStatus === 'approved'
+                  ? 'Uma solicitação de estorno será aberta para análise financeira separada.'
+                  : order.paymentStatus === 'inconclusive'
+                    ? 'Pagamento inconclusivo: se aprovado depois, o estorno será sinalizado.'
+                    : 'Sem cobrança aprovada no momento.'
+              }}
+            </p>
+            <div>
+              <rnd-button size="compact" variant="danger" (click)="confirmCancellation(order)">
+                Confirmar cancelamento
+              </rnd-button>
+              <rnd-button size="compact" variant="secondary" (click)="pendingCancellation.set('')">
+                Voltar
+              </rnd-button>
+            </div>
+          </div>
+        } @else {
+          <rnd-button
+            size="compact"
+            variant="secondary"
+            [disabled]="!session.can('cancel_order')"
+            (click)="requestCancellationPrompt(order)"
+          >
+            Cancelar pedido
+          </rnd-button>
+        }
       </article>
     </ng-template>
 
@@ -33,13 +75,16 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
       </div>
       <rnd-status-badge tone="warning">Demonstração local</rnd-status-badge>
     </div>
-    <div class="demo-notice" role="note">
+
+    <rnd-alert tone="warning" class="admin-notice">
       <strong>Sem transações reais.</strong> As ações alteram apenas pedidos fictícios nesta sessão
-      e não se conectam a um provedor de pagamento.
-    </div>
+      e nunca apresentam estorno como concluído sem confirmação válida na simulação.
+    </rnd-alert>
+
     @if (feedback()) {
       <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p>
     }
+
     <section class="cancellation-section" aria-labelledby="cancellation-title">
       <div class="section-heading">
         <div>
@@ -59,7 +104,9 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
               </h3>
               <div class="order-list">
                 @for (order of awaitingReviewOrders(); track order.id) {
-                  <ng-container *ngTemplateOutlet="null"></ng-container>
+                  <ng-container
+                    *ngTemplateOutlet="cancelableOrderCard; context: { $implicit: order }"
+                  ></ng-container>
                 }
               </div>
             </div>
@@ -74,7 +121,9 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
               <p class="group-description">Pedidos confirmados ou em preparo.</p>
               <div class="order-list">
                 @for (order of inOperationOrders(); track order.id) {
-                  <!-- Reutilize aqui o mesmo article.order-card atual -->
+                  <ng-container
+                    *ngTemplateOutlet="cancelableOrderCard; context: { $implicit: order }"
+                  ></ng-container>
                 }
               </div>
             </div>
@@ -88,7 +137,9 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
               </h3>
               <div class="order-list">
                 @for (order of readyOrders(); track order.id) {
-                  <!-- Reutilize aqui o mesmo article.order-card atual -->
+                  <ng-container
+                    *ngTemplateOutlet="cancelableOrderCard; context: { $implicit: order }"
+                  ></ng-container>
                 }
               </div>
             </div>
@@ -98,17 +149,18 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
         <p class="empty-state">Não há pedidos elegíveis para cancelamento nesta demonstração.</p>
       }
     </section>
+
     <section class="refund-section" aria-labelledby="refund-title">
       <div class="section-heading">
         <div>
           <h2 id="refund-title">Acompanhamento de estornos</h2>
           <p>Revise o estado financeiro independentemente do cancelamento.</p>
         </div>
-        <span class="count count--muted">{{ activeRefundOrders().length }}</span>
+        <span class="count count--muted">{{ service.refundOrders().length }}</span>
       </div>
-      @if (activeRefundOrders().length) {
+      @if (service.refundOrders().length) {
         <div class="order-list">
-          @for (order of activeRefundOrders(); track order.id) {
+          @for (order of service.refundOrders(); track order.id) {
             <article class="refund-card">
               <div class="refund-card__heading">
                 <div>
@@ -123,27 +175,16 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
                 Pagamento: {{ paymentLabel(order.paymentStatus) }} · Pedido:
                 {{ statusLabel(order.status) }}
               </p>
-              @if (order.refundStatus === 'processing') {
-                <p class="refund-copy">
-                  Escolha um resultado para esta simulação. O valor informado é cumulativo.
-                </p>
-              }
 
               <div class="refund-financial-summary">
                 <div>
                   <span>Pagamento original</span>
-                  <strong>
-                    {{ format(order.paymentAmountInCents ?? order.totalInCents) }}
-                  </strong>
+                  <strong>{{ format(order.paymentAmountInCents ?? order.totalInCents) }}</strong>
                 </div>
-
                 <div>
                   <span>Valor já estornado</span>
-                  <strong>
-                    {{ format(order.refundAmountInCents ?? 0) }}
-                  </strong>
+                  <strong>{{ format(order.refundAmountInCents ?? 0) }}</strong>
                 </div>
-
                 <div>
                   <span>Saldo restante</span>
                   <strong>
@@ -158,26 +199,32 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
               </div>
 
               @if (order.refundStatus === 'requested' || order.refundStatus === 'partial') {
-                <rnd-button (click)="beginRefund(order)">Iniciar análise</rnd-button>
+                <rnd-button
+                  size="compact"
+                  [disabled]="!session.can('manage_refunds')"
+                  (click)="beginRefund(order)"
+                >
+                  Iniciar análise
+                </rnd-button>
               }
               @if (order.refundStatus === 'processing') {
                 <div class="refund-actions">
-                  <rnd-button size="compact" (click)="completeRefund(order, partialAmount(order))"
-                    >Simular estorno parcial (50%)</rnd-button
-                  ><rnd-button
+                  <rnd-button
+                    size="compact"
+                    [disabled]="!session.can('manage_refunds')"
+                    (click)="completeRefund(order, partialAmount(order))"
+                  >
+                    Simular estorno parcial (50%)
+                  </rnd-button>
+                  <rnd-button
                     size="compact"
                     variant="secondary"
-                    (click)="
-                      completeRefund(order, order.paymentAmountInCents ?? order.totalInCents)
-                    "
-                    >Simular estorno total</rnd-button
+                    [disabled]="!session.can('manage_refunds')"
+                    (click)="completeRefund(order, order.paymentAmountInCents ?? order.totalInCents)"
                   >
+                    Simular estorno total
+                  </rnd-button>
                 </div>
-              }
-              @if (order.refundStatus === 'partial' || order.refundStatus === 'refunded') {
-                <span class="refund-amount"
-                  >Estornado: {{ format(order.refundAmountInCents ?? 0) }}</span
-                >
               }
             </article>
           }
@@ -191,6 +238,7 @@ import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
 })
 export class CancelRefundPage {
   protected readonly service = inject(MockAdminOrderService);
+  protected readonly session = inject(MockAdminSessionService);
   protected readonly pendingCancellation = signal('');
   protected readonly feedback = signal('');
   protected readonly format = formatBRL;
@@ -198,24 +246,17 @@ export class CancelRefundPage {
   protected readonly awaitingReviewOrders = computed(() =>
     this.service.orders().filter((order) => order.status === 'awaiting_review'),
   );
-
   protected readonly inOperationOrders = computed(() =>
     this.service.orders().filter((order) => ['confirmed', 'preparing'].includes(order.status)),
   );
-
   protected readonly readyOrders = computed(() =>
     this.service.orders().filter((order) => order.status === 'ready'),
   );
-
   protected readonly cancelableOrders = computed(() => [
     ...this.awaitingReviewOrders(),
     ...this.inOperationOrders(),
     ...this.readyOrders(),
   ]);
-
-  protected readonly activeRefundOrders = computed(() =>
-    this.service.refundOrders().filter((order) => order.refundStatus !== 'refunded'),
-  );
 
   protected statusLabel(status: AdminOrder['status']): string {
     return {
@@ -254,36 +295,62 @@ export class CancelRefundPage {
     return 'info';
   }
 
-  protected confirmCancellation(order: AdminOrder): void {
-    const cancelled = this.service.cancelOrder(order.id, 'manager');
-    this.pendingCancellation.set('');
-    this.feedback.set(
-      cancelled
-        ? `${order.id} foi cancelado na demonstração. O estado do estorno é acompanhado abaixo.`
-        : 'O pedido não pôde ser cancelado neste estado.',
-    );
+  protected requestCancellationPrompt(order: AdminOrder): void {
+    this.pendingCancellation.set(order.id);
   }
 
-  protected beginRefund(order: AdminOrder): void {
-    this.feedback.set(
-      this.service.beginRefund(order.id)
-        ? `Análise de estorno iniciada para ${order.id}.`
-        : 'Não foi possível iniciar a análise deste estorno.',
-    );
+  protected async confirmCancellation(order: AdminOrder): Promise<void> {
+    try {
+      const cancelled = await this.service.cancelOrder(
+        order.id,
+        this.session.currentRole(),
+        'Cancelamento confirmado na operação administrativa',
+        this.session.actorName(),
+      );
+      this.pendingCancellation.set('');
+      this.feedback.set(
+        cancelled
+          ? `${order.id} foi cancelado na demonstração. O estado financeiro segue abaixo.`
+          : 'Não foi possível cancelar o pedido com o papel ativo ou neste estado.',
+      );
+    } catch {
+      this.pendingCancellation.set('');
+      this.feedback.set('Não foi possível salvar o cancelamento. Tente novamente.');
+    }
   }
 
-  protected completeRefund(order: AdminOrder, amountInCents: number): void {
-    this.feedback.set(
-      this.service.completeRefund(order.id, amountInCents)
-        ? `Estado do estorno de ${order.id} atualizado na demonstração.`
-        : 'O valor precisa ser maior que o valor já estornado e não pode ultrapassar o total do pedido.',
-    );
+  protected async beginRefund(order: AdminOrder): Promise<void> {
+    try {
+      this.feedback.set(
+        await this.service.beginRefund(order.id, this.session.currentRole(), this.session.actorName())
+          ? `Análise de estorno iniciada para ${order.id}.`
+          : 'Não foi possível iniciar a análise deste estorno.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar o início do estorno. Tente novamente.');
+    }
+  }
+
+  protected async completeRefund(order: AdminOrder, amountInCents: number): Promise<void> {
+    try {
+      this.feedback.set(
+        await this.service.completeRefund(
+          order.id,
+          amountInCents,
+          this.session.currentRole(),
+          this.session.actorName(),
+        )
+          ? `Estado do estorno de ${order.id} atualizado na demonstração.`
+          : 'O valor precisa ser maior que o já estornado e não ultrapassar o total pago.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a atualização do estorno. Tente novamente.');
+    }
   }
 
   protected partialAmount(order: AdminOrder): number {
     const alreadyRefunded = order.refundAmountInCents ?? 0;
     const remaining = (order.paymentAmountInCents ?? order.totalInCents) - alreadyRefunded;
-
     return alreadyRefunded + Math.max(1, Math.floor(remaining / 2));
   }
 }

@@ -1,7 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AdminOrder, MockAdminOrderService, OrderStatus, formatBRL } from '@raizes/data';
-import { RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+import {
+  AdminOrder,
+  MockAdminOrderService,
+  MockAdminSessionService,
+  OrderStatus,
+  formatBRL,
+} from '@raizes/data';
+import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
 
 interface KitchenColumn {
   readonly status: 'confirmed' | 'preparing' | 'ready';
@@ -10,7 +16,7 @@ interface KitchenColumn {
 
 @Component({
   selector: 'rnd-kitchen-queue-page',
-  imports: [RouterLink, RndButton, RndStatusBadge],
+  imports: [RouterLink, RndAlert, RndButton, RndStatusBadge],
   template: `
     <div class="page-heading">
       <div>
@@ -20,13 +26,17 @@ interface KitchenColumn {
       </div>
       <rnd-status-badge tone="warning">Dados de demonstração</rnd-status-badge>
     </div>
-    <div class="demo-notice" role="note">
+
+    <rnd-alert tone="warning" class="admin-notice">
       <strong>Fila local de exemplo.</strong> Pedidos só aparecem aqui depois da conferência e da
       aprovação do pagamento.
-    </div>
+    </rnd-alert>
+
     <div class="queue-summary">
-      <span>{{ service.kitchenQueue().length }} pedidos na fila</span
-      ><a routerLink="/pedidos">Conferir novos pedidos <span aria-hidden="true">→</span></a>
+      <span>{{ service.kitchenQueue().length }} pedidos na fila</span>
+      @if (session.can('view_orders')) {
+        <a routerLink="/pedidos">Conferir novos pedidos <span aria-hidden="true">→</span></a>
+      }
     </div>
     @if (feedback()) {
       <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p>
@@ -74,9 +84,13 @@ interface KitchenColumn {
                   <p class="order-total">
                     Total demonstrativo <strong>{{ format(order.totalInCents) }}</strong>
                   </p>
-                  <rnd-button size="compact" (click)="advance(order)">{{
-                    actionLabel(order.status)
-                  }}</rnd-button>
+                  <rnd-button
+                    size="compact"
+                    [disabled]="order.status === 'ready' || !session.can('advance_kitchen')"
+                    (click)="advance(order)"
+                  >
+                    {{ actionLabel(order.status) }}
+                  </rnd-button>
                 </article>
               }
             </div>
@@ -94,6 +108,7 @@ interface KitchenColumn {
 })
 export class KitchenQueuePage {
   protected readonly service = inject(MockAdminOrderService);
+  protected readonly session = inject(MockAdminSessionService);
   private readonly feedbackText = signal('');
   protected readonly feedback = computed(() => this.feedbackText());
   protected readonly columns: readonly KitchenColumn[] = [
@@ -118,7 +133,7 @@ export class KitchenQueuePage {
       case 'preparing':
         return 'Marcar como pronto';
       case 'ready':
-        return 'Aguardando retirada';
+        return 'Aguardando retirada (Atendente)';
       default:
         return 'Avançar';
     }
@@ -138,7 +153,7 @@ export class KitchenQueuePage {
     );
   }
 
-  protected advance(order: AdminOrder): void {
+  protected async advance(order: AdminOrder): Promise<void> {
     if (order.status === 'ready') {
       this.feedbackText.set(
         `${order.id}: preparo concluído. Aguardando confirmação da retirada pelo atendente.`,
@@ -146,10 +161,17 @@ export class KitchenQueuePage {
       return;
     }
 
-    const advanced = this.service.advanceKitchen(order.id, 'kitchen');
-
-    this.feedbackText.set(
-      advanced ? `${order.id}: etapa atualizada.` : 'Não foi possível avançar este pedido.',
-    );
+    try {
+      const advanced = await this.service.advanceKitchen(
+        order.id,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedbackText.set(
+        advanced ? `${order.id}: etapa atualizada.` : 'Não foi possível avançar este pedido.',
+      );
+    } catch {
+      this.feedbackText.set('Não foi possível salvar a etapa da cozinha. Tente novamente.');
+    }
   }
 }

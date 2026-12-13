@@ -1,0 +1,30 @@
+{
+  "$schema": "",
+  "buildCommand": "npm run build:site",
+  "outputDirectory": "dist/raizes-site",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/customer/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/customer",
+      "destination": "/customer/index.html"
+    },
+    {
+      "source": "/customer/:path*",
+      "destination": "/customer/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin/index.html"
+    }
+  ]
+}
