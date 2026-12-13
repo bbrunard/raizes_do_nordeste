@@ -186,8 +186,8 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
                   type="radio"
                   name="fulfillment"
                   value="pickup"
-                  [ngModel]="fulfillmentType()"
-                  (ngModelChange)="fulfillmentType.set($event)"
+                  [checked]="fulfillmentType() === 'pickup'"
+                  (change)="fulfillmentType.set('pickup')"
                 />
                 Retirada na unidade (grátis)
               </label>
@@ -197,8 +197,8 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
                     type="radio"
                     name="fulfillment"
                     value="delivery"
-                    [ngModel]="fulfillmentType()"
-                    (ngModelChange)="fulfillmentType.set($event)"
+                    [checked]="fulfillmentType() === 'delivery'"
+                    (change)="fulfillmentType.set('delivery')"
                   />
                   Entrega demonstrativa (+ {{ format(location()!.deliveryFeeInCents) }})
                 </label>
@@ -440,7 +440,7 @@ export class CheckoutPage {
     }
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     this.submitted.set(true);
     this.formError.set('');
 
@@ -474,7 +474,7 @@ export class CheckoutPage {
     }
 
     try {
-      const order = this.orders.create(
+      const order = await this.orders.create(
         this.customerName(),
         this.customerEmail(),
         this.customerPhone(),
@@ -501,7 +501,7 @@ export class CheckoutPage {
       );
 
       this.dismissedDeclinedOrderId.set('');
-      if (!this.orders.simulatePayment(order.id, this.paymentResult(), this.paymentMethod())) {
+      if (!(await this.orders.simulatePayment(order.id, this.paymentResult(), this.paymentMethod()))) {
         this.formError.set('Não foi possível concluir a simulação do pagamento.');
         return;
       }
@@ -511,26 +511,30 @@ export class CheckoutPage {
         void this.router.navigate(['/pedidos', order.id]);
       }
     } catch {
-      this.formError.set('Confira seus dados e tente criar o pedido novamente.');
+      this.formError.set('Não foi possível salvar o pedido demonstrativo. Confira os dados e tente novamente.');
     }
   }
 
-  protected retryPayment(): void {
+  protected async retryPayment(): Promise<void> {
     this.formError.set('');
     const order = this.declinedOrder();
     if (!order || order.paymentStatus !== 'declined') return;
-    const succeeded = this.orders.simulatePayment(
-      order.id,
-      this.paymentResult(),
-      this.paymentMethod(),
-    );
-    if (!succeeded) {
-      this.formError.set('Não foi possível repetir a tentativa neste estado.');
-      return;
-    }
-    if (this.paymentResult() === 'approved') {
-      this.cart.clear();
-      void this.router.navigate(['/pedidos', order.id]);
+    try {
+      const succeeded = await this.orders.simulatePayment(
+        order.id,
+        this.paymentResult(),
+        this.paymentMethod(),
+      );
+      if (!succeeded) {
+        this.formError.set('Não foi possível repetir a tentativa neste estado.');
+        return;
+      }
+      if (this.paymentResult() === 'approved') {
+        this.cart.clear();
+        void this.router.navigate(['/pedidos', order.id]);
+      }
+    } catch {
+      this.formError.set('Não foi possível salvar a atualização do pagamento. Tente novamente.');
     }
   }
 
@@ -540,16 +544,20 @@ export class CheckoutPage {
     this.formError.set('');
   }
 
-  protected resolvePending(orderId: string, result: 'approved' | 'declined'): void {
+  protected async resolvePending(orderId: string, result: 'approved' | 'declined'): Promise<void> {
     this.formError.set('');
-    const succeeded = this.orders.resolveInconclusivePayment(orderId, result);
-    if (!succeeded) {
-      this.formError.set('O resultado deste pagamento já foi resolvido.');
-      return;
-    }
-    if (result === 'approved') {
-      this.cart.clear();
-      void this.router.navigate(['/pedidos', orderId]);
+    try {
+      const succeeded = await this.orders.resolveInconclusivePayment(orderId, result);
+      if (!succeeded) {
+        this.formError.set('O resultado deste pagamento já foi resolvido.');
+        return;
+      }
+      if (result === 'approved') {
+        this.cart.clear();
+        void this.router.navigate(['/pedidos', orderId]);
+      }
+    } catch {
+      this.formError.set('Não foi possível salvar o resultado do pagamento. Tente novamente.');
     }
   }
 }

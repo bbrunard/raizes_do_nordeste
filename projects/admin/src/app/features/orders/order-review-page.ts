@@ -196,32 +196,39 @@ export class OrderReviewPage {
     this.service.kitchenQueue().filter((order) => order.status === 'ready'),
   );
 
-  protected confirmPickup(order: AdminOrder): void {
-    const confirmed = this.service.confirmPickup(
-      order.id,
-      this.session.currentRole(),
-      this.session.actorName(),
-    );
-
-    this.feedback.set(
-      confirmed
-        ? `${order.id}: retirada registrada com sucesso.`
-        : 'A confirmação de retirada é permitida somente ao papel Atendente para pedidos prontos.',
-    );
+  protected async confirmPickup(order: AdminOrder): Promise<void> {
+    try {
+      const confirmed = await this.service.confirmPickup(
+        order.id,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedback.set(
+        confirmed
+          ? `${order.id}: retirada registrada com sucesso.`
+          : 'A confirmação de retirada é permitida somente ao papel Atendente para pedidos prontos.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a confirmação da retirada. Tente novamente.');
+    }
   }
 
-  protected resolveInconclusive(order: AdminOrder, result: 'approved' | 'declined'): void {
-    const resolved = this.service.resolveInconclusivePayment(
-      order.id,
-      result,
-      this.session.currentRole(),
-      this.session.actorName(),
-    );
-    this.feedback.set(
-      resolved
-        ? `${order.id}: pagamento inconclusivo resolvido como ${result === 'approved' ? 'aprovado' : 'recusado'}.`
-        : 'Não foi possível resolver este pagamento.',
-    );
+  protected async resolveInconclusive(order: AdminOrder, result: 'approved' | 'declined'): Promise<void> {
+    try {
+      const resolved = await this.service.resolveInconclusivePayment(
+        order.id,
+        result,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedback.set(
+        resolved
+          ? `${order.id}: pagamento inconclusivo resolvido como ${result === 'approved' ? 'aprovado' : 'recusado'}.`
+          : 'Não foi possível resolver este pagamento.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a resolução do pagamento. Tente novamente.');
+    }
   }
 
   protected optionSummary(item: NonNullable<AdminOrder['items']>[number]): string {
@@ -232,16 +239,20 @@ export class OrderReviewPage {
     return status === 'inconclusive' ? 'Confirmação inconclusiva' : 'Em processamento';
   }
 
-  protected confirm(order: AdminOrder): void {
-    const confirmed = this.service.confirmForKitchen(
-      order.id,
-      this.session.currentRole(),
-      this.session.actorName(),
-    );
-    this.feedback.set(
-      confirmed
-        ? `${order.id} foi conferido e entrou na fila da cozinha.`
-        : 'Somente pedidos com pagamento aprovado e papel autorizado podem seguir para a cozinha.',
-    );
+  protected async confirm(order: AdminOrder): Promise<void> {
+    try {
+      const confirmed = await this.service.confirmForKitchen(
+        order.id,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedback.set(
+        confirmed
+          ? `${order.id} foi conferido e entrou na fila da cozinha.`
+          : 'Somente pedidos com pagamento aprovado e papel autorizado podem seguir para a cozinha.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a conferência do pedido. Tente novamente.');
+    }
   }
 }

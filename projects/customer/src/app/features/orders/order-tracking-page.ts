@@ -360,26 +360,34 @@ export class OrderTrackingPage {
     );
   }
 
-  protected requestCancellation(orderId: string): void {
-    const result = this.orderService.cancelByCustomer(orderId, this.cancelReason());
-    if (!result.ok) {
-      this.actionFeedback.set('Não foi possível registrar o cancelamento neste estado.');
-      return;
+  protected async requestCancellation(orderId: string): Promise<void> {
+    try {
+      const result = await this.orderService.cancelByCustomer(orderId, this.cancelReason());
+      if (!result.ok) {
+        this.actionFeedback.set('Não foi possível registrar o cancelamento neste estado.');
+        return;
+      }
+      this.actionFeedback.set(
+        result.outcome === 'cancelled'
+          ? 'Pedido cancelado diretamente antes da conferência.'
+          : 'Solicitação de cancelamento registrada para avaliação administrativa.',
+      );
+    } catch {
+      this.actionFeedback.set('Não foi possível salvar o cancelamento. Tente novamente.');
     }
-    this.actionFeedback.set(
-      result.outcome === 'cancelled'
-        ? 'Pedido cancelado diretamente antes da conferência.'
-        : 'Solicitação de cancelamento registrada para avaliação administrativa.',
-    );
   }
 
-  protected resolveLateInconclusive(orderId: string, result: 'approved' | 'declined'): void {
-    if (this.orderService.resolveInconclusivePayment(orderId, result)) {
-      this.actionFeedback.set(
-        result === 'approved'
-          ? 'Pagamento aprovado após cancelamento: estorno demonstrativo sinalizado como solicitado.'
-          : 'Pagamento recusado após cancelamento: nenhuma cobrança será mantida.',
-      );
+  protected async resolveLateInconclusive(orderId: string, result: 'approved' | 'declined'): Promise<void> {
+    try {
+      if (await this.orderService.resolveInconclusivePayment(orderId, result)) {
+        this.actionFeedback.set(
+          result === 'approved'
+            ? 'Pagamento aprovado após cancelamento: estorno demonstrativo sinalizado como solicitado.'
+            : 'Pagamento recusado após cancelamento: nenhuma cobrança será mantida.',
+        );
+      }
+    } catch {
+      this.actionFeedback.set('Não foi possível salvar o resultado do pagamento. Tente novamente.');
     }
   }
 
@@ -390,15 +398,17 @@ export class OrderTrackingPage {
     }
   }
 
-  protected sendFeedback(orderId: string): void {
-    const ok = this.orderService.submitFeedback(
-      orderId,
-      this.feedbackRating(),
-      this.feedbackKind(),
-      this.feedbackComment(),
-    );
-    if (ok) {
-      this.actionFeedback.set('Relato demonstrativo registrado no pedido.');
+  protected async sendFeedback(orderId: string): Promise<void> {
+    try {
+      const ok = await this.orderService.submitFeedback(
+        orderId,
+        this.feedbackRating(),
+        this.feedbackKind(),
+        this.feedbackComment(),
+      );
+      if (ok) this.actionFeedback.set('Relato demonstrativo registrado no pedido.');
+    } catch {
+      this.actionFeedback.set('Não foi possível salvar o relato. Tente novamente.');
     }
   }
 

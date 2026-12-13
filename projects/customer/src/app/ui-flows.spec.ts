@@ -7,8 +7,13 @@ import {
   MockCustomerAuthService,
   MockLocationService,
   MockOrderService,
+  MockOrderRepository,
+  ORDER_CHANGE_ORIGIN,
+  ORDER_BROADCAST_FACTORY,
+  ORDER_PERSISTENCE,
   SAMPLE_PRODUCTS,
 } from '../../../data/src/public-api';
+import { InMemoryOrderPersistence } from '../../../testing/in-memory-order-persistence';
 import { customerAuthGuard } from './core/customer-auth.guard';
 import { AccountPage } from './features/account/account-page';
 import { CheckoutPage } from './features/checkout/checkout-page';
@@ -19,6 +24,9 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       providers: [
+        { provide: ORDER_PERSISTENCE, useValue: new InMemoryOrderPersistence() },
+        { provide: ORDER_CHANGE_ORIGIN, useValue: 'customer' },
+        { provide: ORDER_BROADCAST_FACTORY, useValue: () => undefined },
         provideRouter([
           { path: 'entrar', component: MenuPage },
           { path: 'conta', component: AccountPage },
@@ -26,6 +34,7 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
         ]),
       ],
     }).compileComponents();
+    await TestBed.inject(MockOrderRepository).initialize();
   });
 
   it('protege /conta via customerAuthGuard redirecionando usuário não autenticado para /entrar', () => {
@@ -76,7 +85,8 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
 
     const deliveryRadio = el.querySelector('input[name="fulfillment"][value="delivery"]') as HTMLInputElement;
     expect(deliveryRadio).toBeTruthy();
-    deliveryRadio.click();
+    deliveryRadio.checked = true;
+    deliveryRadio.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
 
     expect(el.textContent).toContain('Taxa de entrega demonstrativa');

@@ -299,40 +299,53 @@ export class CancelRefundPage {
     this.pendingCancellation.set(order.id);
   }
 
-  protected confirmCancellation(order: AdminOrder): void {
-    const cancelled = this.service.cancelOrder(
-      order.id,
-      this.session.currentRole(),
-      'Cancelamento confirmado na operação administrativa',
-      this.session.actorName(),
-    );
-    this.pendingCancellation.set('');
-    this.feedback.set(
-      cancelled
-        ? `${order.id} foi cancelado na demonstração. O estado financeiro segue abaixo.`
-        : 'Não foi possível cancelar o pedido com o papel ativo ou neste estado.',
-    );
-  }
-
-  protected beginRefund(order: AdminOrder): void {
-    this.feedback.set(
-      this.service.beginRefund(order.id, this.session.currentRole(), this.session.actorName())
-        ? `Análise de estorno iniciada para ${order.id}.`
-        : 'Não foi possível iniciar a análise deste estorno.',
-    );
-  }
-
-  protected completeRefund(order: AdminOrder, amountInCents: number): void {
-    this.feedback.set(
-      this.service.completeRefund(
+  protected async confirmCancellation(order: AdminOrder): Promise<void> {
+    try {
+      const cancelled = await this.service.cancelOrder(
         order.id,
-        amountInCents,
         this.session.currentRole(),
+        'Cancelamento confirmado na operação administrativa',
         this.session.actorName(),
-      )
-        ? `Estado do estorno de ${order.id} atualizado na demonstração.`
-        : 'O valor precisa ser maior que o já estornado e não ultrapassar o total pago.',
-    );
+      );
+      this.pendingCancellation.set('');
+      this.feedback.set(
+        cancelled
+          ? `${order.id} foi cancelado na demonstração. O estado financeiro segue abaixo.`
+          : 'Não foi possível cancelar o pedido com o papel ativo ou neste estado.',
+      );
+    } catch {
+      this.pendingCancellation.set('');
+      this.feedback.set('Não foi possível salvar o cancelamento. Tente novamente.');
+    }
+  }
+
+  protected async beginRefund(order: AdminOrder): Promise<void> {
+    try {
+      this.feedback.set(
+        await this.service.beginRefund(order.id, this.session.currentRole(), this.session.actorName())
+          ? `Análise de estorno iniciada para ${order.id}.`
+          : 'Não foi possível iniciar a análise deste estorno.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar o início do estorno. Tente novamente.');
+    }
+  }
+
+  protected async completeRefund(order: AdminOrder, amountInCents: number): Promise<void> {
+    try {
+      this.feedback.set(
+        await this.service.completeRefund(
+          order.id,
+          amountInCents,
+          this.session.currentRole(),
+          this.session.actorName(),
+        )
+          ? `Estado do estorno de ${order.id} atualizado na demonstração.`
+          : 'O valor precisa ser maior que o já estornado e não ultrapassar o total pago.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a atualização do estorno. Tente novamente.');
+    }
   }
 
   protected partialAmount(order: AdminOrder): number {

@@ -145,16 +145,20 @@ export class SubstitutionReviewPage {
     return 'warning';
   }
 
-  protected resolve(order: AdminOrder, status: 'accepted' | 'declined'): void {
-    this.feedback.set(
-      this.service.recordSubstitutionDecision(
-        order.id,
-        status,
-        this.session.currentRole(),
-        this.session.actorName(),
-      )
-        ? `Resposta simulada registrada para ${order.id}.`
-        : 'Esta solicitação já recebeu resposta ou o papel não tem permissão.',
-    );
+  protected async resolve(order: AdminOrder, status: 'accepted' | 'declined'): Promise<void> {
+    try {
+      this.feedback.set(
+        await this.service.recordSubstitutionDecision(
+          order.id,
+          status,
+          this.session.currentRole(),
+          this.session.actorName(),
+        )
+          ? `Resposta simulada registrada para ${order.id}.`
+          : 'Esta solicitação já recebeu resposta ou o papel não tem permissão.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a substituição. Tente novamente.');
+    }
   }
 }

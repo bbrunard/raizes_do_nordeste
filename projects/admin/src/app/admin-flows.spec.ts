@@ -5,7 +5,11 @@ import {
   MockAdminOrderService,
   MockAdminSessionService,
   MockLocationService,
+  ORDER_PERSISTENCE,
+  ORDER_CHANGE_ORIGIN,
+  ORDER_BROADCAST_FACTORY,
 } from '../../../data/src/public-api';
+import { InMemoryOrderPersistence } from '../../../testing/in-memory-order-persistence';
 import { adminPermissionGuard } from './core/admin-role.guard';
 import { AuditLogPage } from './features/audit/audit-log-page';
 import { CatalogPage } from './features/catalog/catalog-page';
@@ -18,12 +22,16 @@ describe('Admin App — permissões, cancelamentos, catálogo e auditoria', () =
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       providers: [
+        { provide: ORDER_PERSISTENCE, useValue: new InMemoryOrderPersistence() },
+        { provide: ORDER_CHANGE_ORIGIN, useValue: 'admin' },
+        { provide: ORDER_BROADCAST_FACTORY, useValue: () => undefined },
         provideRouter([
           { path: 'acesso-negado', component: AccessDeniedPage },
           { path: 'pedidos', component: OrderReviewPage },
         ]),
       ],
     }).compileComponents();
+    await TestBed.inject(MockAdminOrderService).initialize();
   });
 
   it('bloqueia acesso a rotas administrativas incompatíveis com o papel ativo', () => {
@@ -46,7 +54,7 @@ describe('Admin App — permissões, cancelamentos, catálogo e auditoria', () =
     expect(allowedUsers).toBe(true);
   });
 
-  it('CancelRefundPage renderiza os cards de pedidos canceláveis e exige confirmação antes de cancelar', () => {
+  it('CancelRefundPage renderiza os cards de pedidos canceláveis e exige confirmação antes de cancelar', async () => {
     const session = TestBed.inject(MockAdminSessionService);
     const adminOrders = TestBed.inject(MockAdminOrderService);
     session.setRole('manager');
@@ -69,6 +77,7 @@ describe('Admin App — permissões, cancelamentos, catálogo e auditoria', () =
     expect(confirmBtn).toBeTruthy();
 
     confirmBtn.click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(el.textContent).toContain('foi cancelado na demonstração');

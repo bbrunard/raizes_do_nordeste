@@ -53,6 +53,7 @@ export type OrderStatus =
   'awaiting_review' | 'confirmed' | 'preparing' | 'ready' | 'completed' | 'cancelled';
 
 export type PaymentStatus = 'processing' | 'inconclusive' | 'approved' | 'declined' | 'refunded';
+export type OrderOrigin = 'customer' | 'admin_demo';
 export type PaymentMethod = 'pix' | 'card';
 export type FulfillmentType = 'pickup' | 'delivery';
 
@@ -72,6 +73,8 @@ export interface OrderFeedback {
 
 export interface OrderSummary {
   readonly id: string;
+  readonly revision: number;
+  readonly origin: OrderOrigin;
   readonly customerId?: string;
   readonly status: OrderStatus;
   readonly paymentStatus: PaymentStatus;
@@ -85,13 +88,12 @@ export interface OrderSummary {
   readonly discountInCents?: number;
   readonly promotionCode?: string;
   readonly totalInCents: number;
-  /** Amount authorized by the simulated payment flow. */
   readonly paymentAmountInCents?: number;
   readonly customerName?: string;
   readonly customerEmail?: string;
   readonly customerPhone?: string;
   readonly items?: readonly CartLine[];
-  readonly refundStatus?: RefundStatus;
+  readonly refundStatus: RefundStatus;
   readonly refundAmountInCents?: number;
   readonly substitution?: SubstitutionRequest;
   readonly cancellationRequested?: boolean;
@@ -113,11 +115,7 @@ export interface SubstitutionRequest {
   readonly complementaryChargeSimulated?: boolean;
 }
 
-export interface AdminOrder extends OrderSummary {
-  readonly refundStatus: RefundStatus;
-  readonly refundAmountInCents?: number;
-  readonly substitution?: SubstitutionRequest;
-}
+export type AdminOrder = OrderSummary;
 
 export type AuditOperationType =
   | 'order_review'

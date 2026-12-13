@@ -153,7 +153,7 @@ export class KitchenQueuePage {
     );
   }
 
-  protected advance(order: AdminOrder): void {
+  protected async advance(order: AdminOrder): Promise<void> {
     if (order.status === 'ready') {
       this.feedbackText.set(
         `${order.id}: preparo concluído. Aguardando confirmação da retirada pelo atendente.`,
@@ -161,14 +161,17 @@ export class KitchenQueuePage {
       return;
     }
 
-    const advanced = this.service.advanceKitchen(
-      order.id,
-      this.session.currentRole(),
-      this.session.actorName(),
-    );
-
-    this.feedbackText.set(
-      advanced ? `${order.id}: etapa atualizada.` : 'Não foi possível avançar este pedido.',
-    );
+    try {
+      const advanced = await this.service.advanceKitchen(
+        order.id,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedbackText.set(
+        advanced ? `${order.id}: etapa atualizada.` : 'Não foi possível avançar este pedido.',
+      );
+    } catch {
+      this.feedbackText.set('Não foi possível salvar a etapa da cozinha. Tente novamente.');
+    }
   }
 }
