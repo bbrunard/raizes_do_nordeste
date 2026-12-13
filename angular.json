@@ -42,6 +42,11 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "baseHref": "/customer/",
+            "outputPath": {
+              "base": "dist/raizes-site/customer",
+              "browser": "."
+            },
             "browser": "projects/customer/src/main.ts",
             "tsConfig": "projects/customer/tsconfig.app.json",
             "inlineStyleLanguage": "scss",
@@ -52,6 +57,7 @@
               }
             ],
             "styles": [
+              "projects/customer/src/tailwind.css",
               "projects/customer/src/styles.scss"
             ]
           },
@@ -136,6 +142,11 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "baseHref": "/admin/",
+            "outputPath": {
+              "base": "dist/raizes-site/admin",
+              "browser": "."
+            },
             "browser": "projects/admin/src/main.ts",
             "tsConfig": "projects/admin/tsconfig.app.json",
             "inlineStyleLanguage": "scss",
@@ -146,6 +157,7 @@
               }
             ],
             "styles": [
+              "projects/admin/src/tailwind.css",
               "projects/admin/src/styles.scss"
             ]
           },
@@ -184,6 +196,13 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/admin/tsconfig.spec.json",
+            "runner": "vitest"
+          }
         }
       }
     },
@@ -224,6 +243,13 @@
             }
           },
           "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/data/tsconfig.spec.json",
+            "runner": "vitest"
+          }
         }
       }
     }

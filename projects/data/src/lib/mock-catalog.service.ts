@@ -10,7 +10,12 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bolos',
     priceInCents: 1800,
     availability: 'available',
-    imageUrl: '/images/bolo-de-milho.jpg',
+    imageUrl: 'images/bolo-de-milho.jpg',
+    locationOverrides: {
+      'recife-centro-demo': { availability: 'available', priceInCents: 1800 },
+      'fortaleza-demo': { availability: 'available', priceInCents: 1900 },
+      'salvador-demo': { availability: 'available', priceInCents: 1850 },
+    },
   },
   {
     id: 'sample-02',
@@ -19,7 +24,12 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Pratos regionais',
     priceInCents: 2200,
     availability: 'available',
-    imageUrl: '/images/cuscuz.jpg',
+    imageUrl: 'images/cuscuz.jpg',
+    locationOverrides: {
+      'recife-centro-demo': { availability: 'available', priceInCents: 2200 },
+      'fortaleza-demo': { availability: 'available', priceInCents: 2100 },
+      'salvador-demo': { availability: 'available', priceInCents: 2300 },
+    },
     modifierGroups: [
       {
         id: 'protein',
@@ -53,7 +63,12 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bebidas',
     priceInCents: 900,
     availability: 'available',
-    imageUrl: '/images/suco-de-caju.jpg',
+    imageUrl: 'images/suco-de-caju.jpg',
+    locationOverrides: {
+      'recife-centro-demo': { availability: 'available', priceInCents: 900 },
+      'fortaleza-demo': { availability: 'available', priceInCents: 850 },
+      'salvador-demo': { availability: 'unavailable', priceInCents: 950 },
+    },
   },
   {
     id: 'sample-04',
@@ -62,7 +77,12 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Lanches',
     priceInCents: 1200,
     availability: 'available',
-    imageUrl: '/images/pao-de-queijo.jpg',
+    imageUrl: 'images/pao-de-queijo.jpg',
+    locationOverrides: {
+      'recife-centro-demo': { availability: 'available', priceInCents: 1200 },
+      'fortaleza-demo': { availability: 'unavailable', priceInCents: 1200 },
+      'salvador-demo': { availability: 'available', priceInCents: 1250 },
+    },
   },
   {
     id: 'sample-05',
@@ -71,7 +91,12 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Lanches',
     priceInCents: 1600,
     availability: 'available',
-    imageUrl: '/images/tapioca.jpg',
+    imageUrl: 'images/tapioca.jpg',
+    locationOverrides: {
+      'recife-centro-demo': { availability: 'available', priceInCents: 1600 },
+      'fortaleza-demo': { availability: 'available', priceInCents: 1550 },
+      'salvador-demo': { availability: 'unknown', priceInCents: 1650 },
+    },
   },
   {
     id: 'sample-06',
@@ -80,7 +105,12 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bebidas',
     priceInCents: 600,
     availability: 'available',
-    imageUrl: '/images/cafe.jpg',
+    imageUrl: 'images/cafe.jpg',
+    locationOverrides: {
+      'recife-centro-demo': { availability: 'available', priceInCents: 600 },
+      'fortaleza-demo': { availability: 'available', priceInCents: 600 },
+      'salvador-demo': { availability: 'available', priceInCents: 650 },
+    },
   },
 ];
 
@@ -92,10 +122,29 @@ export class MockCatalogService {
     return this.products().find((product) => product.id === id);
   }
 
-  search(term: string): readonly Product[] {
+  forLocation(locationId: string): readonly Product[] {
+    return this.products().map((product) => this.resolveForLocation(product, locationId));
+  }
+
+  resolveForLocation(product: Product, locationId: string): Product {
+    const override = product.locationOverrides?.[locationId];
+    if (!override) return product;
+    const effectiveAvailability: Availability =
+      product.availability === 'unavailable'
+        ? 'unavailable'
+        : (override.availability ?? product.availability);
+    return {
+      ...product,
+      availability: effectiveAvailability,
+      priceInCents: override.priceInCents ?? product.priceInCents,
+    };
+  }
+
+  search(term: string, locationId?: string): readonly Product[] {
+    const source = locationId ? this.forLocation(locationId) : this.products();
     const query = term.trim().toLocaleLowerCase('pt-BR');
-    if (!query) return this.products();
-    return this.products().filter((product) =>
+    if (!query) return source;
+    return source.filter((product) =>
       `${product.name} ${product.description} ${product.category}`
         .toLocaleLowerCase('pt-BR')
         .includes(query),
@@ -106,5 +155,67 @@ export class MockCatalogService {
     this.products.update((current) =>
       current.map((product) => (product.id === productId ? { ...product, availability } : product)),
     );
+  }
+
+  setLocationAvailability(
+    productId: string,
+    locationId: string,
+    availability: Availability,
+  ): void {
+    this.products.update((current) =>
+      current.map((product) => {
+        if (product.id !== productId) return product;
+        const currentOverrides = product.locationOverrides ?? {};
+        const prev = currentOverrides[locationId] ?? {};
+        return {
+          ...product,
+          locationOverrides: {
+            ...currentOverrides,
+            [locationId]: { ...prev, availability },
+          },
+        };
+      }),
+    );
+  }
+
+  updateProduct(
+    productId: string,
+    patch: Partial<Pick<Product, 'name' | 'description' | 'category' | 'priceInCents' | 'availability'>>,
+  ): boolean {
+    if (!this.findById(productId)) return false;
+    if (
+      patch.priceInCents !== undefined &&
+      (!Number.isSafeInteger(patch.priceInCents) || patch.priceInCents < 0)
+    ) {
+      return false;
+    }
+    this.products.update((current) =>
+      current.map((product) => (product.id === productId ? { ...product, ...patch } : product)),
+    );
+    return true;
+  }
+
+  addProduct(input: {
+    name: string;
+    description: string;
+    category: string;
+    priceInCents: number;
+    availability?: Availability;
+  }): Product | null {
+    const name = input.name.trim();
+    const category = input.category.trim();
+    if (!name || !category || !Number.isSafeInteger(input.priceInCents) || input.priceInCents <= 0) {
+      return null;
+    }
+    const created: Product = {
+      id: `sample-${String(this.products().length + 1).padStart(2, '0')}`,
+      name,
+      description: input.description.trim() || 'Item adicionado na demonstração administrativa.',
+      category,
+      priceInCents: input.priceInCents,
+      availability: input.availability ?? 'available',
+    };
+    this.products.update((current) => [...current, created]);
+    return created;
   }
 }

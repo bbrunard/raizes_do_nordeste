@@ -1,11 +1,16 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AdminOrder, MockAdminOrderService, formatBRL } from '@raizes/data';
-import { RndButton, RndStatusBadge } from '@raizes/ui';
+import {
+  AdminOrder,
+  MockAdminOrderService,
+  MockAdminSessionService,
+  formatBRL,
+} from '@raizes/data';
+import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
 
 @Component({
   selector: 'rnd-order-review-page',
-  imports: [RouterLink, RndButton, RndStatusBadge],
+  imports: [RouterLink, RndAlert, RndButton, RndStatusBadge],
   template: `
     <div class="page-heading">
       <div>
@@ -15,18 +20,21 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
       </div>
       <rnd-status-badge tone="warning">Dados de demonstração</rnd-status-badge>
     </div>
-    <div class="demo-notice" role="note">
-      <strong>Fila local de exemplo.</strong> Estes pedidos não vieram de clientes nem representam
-      operações reais.
-    </div>
+
+    <rnd-alert tone="warning" class="admin-notice">
+      <strong>Fila local de exemplo.</strong> Pagamento aprovado não envia automaticamente à cozinha;
+      requer conferência. A confirmação de retirada é exclusiva do papel Atendente.
+    </rnd-alert>
+
     @if (feedback()) {
       <p class="feedback" role="status" aria-live="polite">{{ feedback() }}</p>
     }
+
     <section class="review-section" aria-labelledby="review-title">
       <div class="section-heading">
         <div>
           <h2 id="review-title">Aguardando conferência</h2>
-          <p>Somente pagamentos aprovados podem seguir para a cozinha.</p>
+          <p>Somente pagamentos aprovados sem substituição pendente podem seguir para a cozinha.</p>
         </div>
         <span class="count">{{ service.waitingForReview().length }}</span>
       </div>
@@ -36,7 +44,7 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
             <article class="order-card">
               <div class="order-card__heading">
                 <div>
-                  <p class="order-id">{{ order.id }}</p>
+                  <p class="order-id">{{ order.id }} · {{ order.storeLocation.city }}/{{ order.storeLocation.state }}</p>
                   <h3>{{ order.customerName }}</h3>
                 </div>
                 <rnd-status-badge tone="success">Pagamento aprovado · demo</rnd-status-badge>
@@ -44,19 +52,26 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
               <ul class="item-list">
                 @for (item of order.items ?? []; track item.key) {
                   <li>
-                    <span
-                      >{{ item.quantity }} × {{ item.product.name }}
+                    <span>
+                      {{ item.quantity }} × {{ item.product.name }}
                       @if (item.selectedOptions.length) {
                         <small>{{ optionSummary(item) }}</small>
-                      }</span
-                    ><strong>{{ format(item.unitPriceInCents * item.quantity) }}</strong>
+                      }
+                    </span>
+                    <strong>{{ format(item.unitPriceInCents * item.quantity) }}</strong>
                   </li>
                 }
               </ul>
               <div class="order-card__footer">
-                <span class="total-label"
-                  >Total demonstrativo <strong>{{ format(order.totalInCents) }}</strong></span
-                ><rnd-button (click)="confirm(order)">Confirmar e enviar à cozinha</rnd-button>
+                <span class="total-label">
+                  Total demonstrativo <strong>{{ format(order.totalInCents) }}</strong>
+                </span>
+                <rnd-button
+                  [disabled]="!session.can('confirm_order')"
+                  (click)="confirm(order)"
+                >
+                  Confirmar e enviar à cozinha
+                </rnd-button>
               </div>
             </article>
           }
@@ -68,6 +83,7 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
         </div>
       }
     </section>
+
     <div class="secondary-queues">
       <section class="payment-section" aria-labelledby="payment-review-title">
         <div class="section-heading">
@@ -81,11 +97,32 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
           <ul class="payment-list">
             @for (order of service.waitingForPayment(); track order.id) {
               <li>
-                <span
-                  ><strong>{{ order.id }}</strong> · {{ order.customerName }}</span
-                ><rnd-status-badge tone="warning">{{
-                  paymentStatusLabel(order.paymentStatus)
-                }}</rnd-status-badge>
+                <div class="payment-row-head">
+                  <span><strong>{{ order.id }}</strong> · {{ order.customerName }}</span>
+                  <rnd-status-badge tone="warning">{{
+                    paymentStatusLabel(order.paymentStatus)
+                  }}</rnd-status-badge>
+                </div>
+                @if (order.paymentStatus === 'inconclusive') {
+                  <div class="inconclusive-actions">
+                    <rnd-button
+                      size="compact"
+                      variant="secondary"
+                      [disabled]="!session.can('confirm_order')"
+                      (click)="resolveInconclusive(order, 'approved')"
+                    >
+                      Confirmar aprovação
+                    </rnd-button>
+                    <rnd-button
+                      size="compact"
+                      variant="tertiary"
+                      [disabled]="!session.can('confirm_order')"
+                      (click)="resolveInconclusive(order, 'declined')"
+                    >
+                      Confirmar recusa
+                    </rnd-button>
+                  </div>
+                }
               </li>
             }
           </ul>
@@ -93,11 +130,12 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
           <p class="no-pending">Não há pagamentos em verificação neste momento.</p>
         }
       </section>
+
       <section class="pickup-section" aria-labelledby="pickup-title">
         <div class="section-heading">
           <div>
             <h2 id="pickup-title">Prontos para retirada</h2>
-            <p>Confirme a entrega ao cliente para concluir o pedido.</p>
+            <p>A confirmação de retirada conclui o pedido e credita pontos (exclusivo Atendente).</p>
           </div>
           <span class="count">{{ readyForPickup().length }}</span>
         </div>
@@ -119,7 +157,16 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
                     Total demonstrativo
                     <strong>{{ format(order.totalInCents) }}</strong>
                   </span>
-                  <rnd-button (click)="confirmPickup(order)">Confirmar retirada</rnd-button>
+                  <rnd-button
+                    [disabled]="!session.can('confirm_pickup')"
+                    (click)="confirmPickup(order)"
+                  >
+                    {{
+                      session.can('confirm_pickup')
+                        ? 'Confirmar retirada'
+                        : 'Restrito ao Atendente'
+                    }}
+                  </rnd-button>
                 </div>
               </article>
             }
@@ -132,28 +179,56 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
         }
       </section>
     </div>
-    <a class="kitchen-link" routerLink="/cozinha"
-      >Abrir fila da cozinha <span aria-hidden="true">→</span></a
-    >
+    @if (session.can('advance_kitchen')) {
+      <a class="kitchen-link" routerLink="/cozinha"
+        >Abrir fila da cozinha <span aria-hidden="true">→</span></a
+      >
+    }
   `,
   styleUrl: './order-review-page.scss',
 })
 export class OrderReviewPage {
   protected readonly service = inject(MockAdminOrderService);
+  protected readonly session = inject(MockAdminSessionService);
   protected readonly feedback = signal('');
   protected readonly format = formatBRL;
   protected readonly readyForPickup = computed(() =>
     this.service.kitchenQueue().filter((order) => order.status === 'ready'),
   );
 
-  protected confirmPickup(order: AdminOrder): void {
-    const confirmed = this.service.confirmPickup(order.id, 'attendant');
+  protected async confirmPickup(order: AdminOrder): Promise<void> {
+    try {
+      const confirmed = await this.service.confirmPickup(
+        order.id,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedback.set(
+        confirmed
+          ? `${order.id}: retirada registrada com sucesso.`
+          : 'A confirmação de retirada é permitida somente ao papel Atendente para pedidos prontos.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a confirmação da retirada. Tente novamente.');
+    }
+  }
 
-    this.feedback.set(
-      confirmed
-        ? `${order.id}: retirada registrada com sucesso.`
-        : 'Não foi possível confirmar a retirada. Verifique o status do pedido.',
-    );
+  protected async resolveInconclusive(order: AdminOrder, result: 'approved' | 'declined'): Promise<void> {
+    try {
+      const resolved = await this.service.resolveInconclusivePayment(
+        order.id,
+        result,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedback.set(
+        resolved
+          ? `${order.id}: pagamento inconclusivo resolvido como ${result === 'approved' ? 'aprovado' : 'recusado'}.`
+          : 'Não foi possível resolver este pagamento.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a resolução do pagamento. Tente novamente.');
+    }
   }
 
   protected optionSummary(item: NonNullable<AdminOrder['items']>[number]): string {
@@ -164,12 +239,20 @@ export class OrderReviewPage {
     return status === 'inconclusive' ? 'Confirmação inconclusiva' : 'Em processamento';
   }
 
-  protected confirm(order: AdminOrder): void {
-    const confirmed = this.service.confirmForKitchen(order.id, 'attendant');
-    this.feedback.set(
-      confirmed
-        ? `${order.id} foi conferido e entrou na fila da cozinha.`
-        : 'Somente pedidos com pagamento aprovado podem seguir para a cozinha.',
-    );
+  protected async confirm(order: AdminOrder): Promise<void> {
+    try {
+      const confirmed = await this.service.confirmForKitchen(
+        order.id,
+        this.session.currentRole(),
+        this.session.actorName(),
+      );
+      this.feedback.set(
+        confirmed
+          ? `${order.id} foi conferido e entrou na fila da cozinha.`
+          : 'Somente pedidos com pagamento aprovado e papel autorizado podem seguir para a cozinha.',
+      );
+    } catch {
+      this.feedback.set('Não foi possível salvar a conferência do pedido. Tente novamente.');
+    }
   }
 }

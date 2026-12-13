@@ -7,9 +7,14 @@
     "start:admin": "ng serve admin",
     "build:customer": "ng build customer",
     "build:admin": "ng build admin",
+    "build:site": "npm run build:customer && npm run build:admin",
     "build:ui": "ng build ui",
     "build:data": "ng build data",
-    "test:customer": "ng test customer --watch=false"
+    "preview:dist": "node scripts/serve-dist.mjs",
+    "test": "npm run test:data && npm run test:customer && npm run test:admin",
+    "test:data": "ng test data --watch=false",
+    "test:customer": "ng test customer --watch=false",
+    "test:admin": "ng test admin --watch=false"
   },
   "private": true,
   "packageManager": "npm@12.0.2",

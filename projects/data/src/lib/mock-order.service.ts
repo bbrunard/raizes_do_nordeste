@@ -1,21 +1,28 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable } from '@angular/core';
 import {
   CartLine,
   DeliveryAddress,
   FulfillmentType,
+  OrderFeedback,
   OrderSummary,
   PaymentMethod,
-  PaymentStatus,
   StoreLocation,
 } from './models';
+import { MockOrderRepository } from './mock-order-repository';
+
+export interface CreateOrderOptions {
+  readonly customerId?: string;
+  readonly promotionCode?: string;
+  readonly discountInCents?: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class MockOrderService {
-  readonly orders = signal<readonly OrderSummary[]>([]);
-  readonly latestOrder = computed(() => this.orders()[0] ?? null);
-  private sequence = 1;
+  private readonly repository = inject(MockOrderRepository);
+  readonly orders = this.repository.orders;
+  readonly latestOrder = computed(() => this.repository.customerOrders()[0] ?? null);
 
-  create(
+  async create(
     customerName: string,
     customerEmail: string,
     customerPhone: string,
@@ -25,14 +32,22 @@ export class MockOrderService {
     storeLocation: StoreLocation,
     fulfillmentType: FulfillmentType,
     deliveryAddress?: DeliveryAddress,
-  ): OrderSummary {
-    const expectedTotalInCents = items.reduce(
+    options?: CreateOrderOptions,
+  ): Promise<OrderSummary> {
+    const subtotalInCents = items.reduce(
       (sum, item) => sum + item.unitPriceInCents * item.quantity,
-      fulfillmentType === 'delivery' ? storeLocation.deliveryFeeInCents : 0,
+      0,
     );
+    const deliveryFeeInCents = fulfillmentType === 'delivery' ? storeLocation.deliveryFeeInCents : 0;
+    const discountInCents = options?.discountInCents ?? 0;
+    const expectedTotalInCents = subtotalInCents + deliveryFeeInCents - discountInCents;
+
     if (
       !customerName.trim() ||
       !/^\S+@\S+\.\S+$/.test(customerEmail.trim()) ||
+      !Number.isSafeInteger(discountInCents) ||
+      discountInCents < 0 ||
+      discountInCents > subtotalInCents ||
       !Number.isSafeInteger(totalInCents) ||
       totalInCents <= 0 ||
       totalInCents !== expectedTotalInCents ||
@@ -51,10 +66,13 @@ export class MockOrderService {
           !deliveryAddress.number.trim() ||
           !deliveryAddress.neighborhood.trim())) ||
       (fulfillmentType === 'pickup' && !storeLocation.pickupAvailable)
-    )
+    ) {
       throw new Error('Dados inválidos para criar o pedido demonstrativo.');
-    const order: OrderSummary = {
-      id: `RN-DEMO-${this.sequence++}`,
+    }
+
+    return this.repository.create({
+      origin: 'customer',
+      customerId: options?.customerId,
       customerName: customerName.trim(),
       customerEmail: customerEmail.trim(),
       customerPhone: customerPhone.trim() || undefined,
@@ -64,36 +82,117 @@ export class MockOrderService {
       fulfillmentType,
       storeLocation,
       deliveryAddress,
-      createdAt: new Date().toISOString(),
+      subtotalInCents,
+      deliveryFeeInCents,
+      discountInCents: discountInCents > 0 ? discountInCents : undefined,
+      promotionCode: options?.promotionCode?.trim().toUpperCase() || undefined,
       totalInCents,
       paymentAmountInCents: totalInCents,
+      refundStatus: 'none',
       items,
-    };
-    this.orders.update((current) => [order, ...current]);
-    return order;
+    });
   }
 
-  simulatePayment(orderId: string, result: 'approved' | 'declined' | 'inconclusive'): boolean {
-    const order = this.findById(orderId);
+  async simulatePayment(
+    orderId: string,
+    result: 'approved' | 'declined' | 'inconclusive',
+    paymentMethod?: PaymentMethod,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
     if (!order || !['processing', 'declined'].includes(order.paymentStatus)) return false;
-    this.updatePaymentStatus(orderId, result);
-    return true;
+    return this.repository.update(orderId, order.revision, (current) => ({
+      ...current,
+      paymentStatus: result,
+      paymentMethod: paymentMethod ?? current.paymentMethod,
+    }));
   }
 
-  resolveInconclusivePayment(orderId: string, result: 'approved' | 'declined'): boolean {
-    const order = this.findById(orderId);
+  async resolveInconclusivePayment(orderId: string, result: 'approved' | 'declined'): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
     if (!order || order.paymentStatus !== 'inconclusive') return false;
-    this.updatePaymentStatus(orderId, result);
-    return true;
+    const needsRefund = order.status === 'cancelled' && result === 'approved';
+    return this.repository.update(orderId, order.revision, (current) => ({
+      ...current,
+      paymentStatus: result,
+      ...(needsRefund
+        ? {
+            refundStatus: 'requested' as const,
+            refundAmountInCents: 0,
+            needsRefundOnApproval: true,
+          }
+        : {}),
+    }));
   }
 
-  private updatePaymentStatus(orderId: string, paymentStatus: PaymentStatus): void {
-    this.orders.update((current) =>
-      current.map((order) => (order.id === orderId ? { ...order, paymentStatus } : order)),
-    );
+  async cancelByCustomer(
+    orderId: string,
+    reason = 'Solicitado pelo cliente na demonstração',
+  ): Promise<{ ok: boolean; outcome: 'cancelled' | 'requested_admin' | 'invalid' }> {
+    const order = await this.repository.getById(orderId);
+    if (!order || ['completed', 'cancelled'].includes(order.status)) {
+      return { ok: false, outcome: 'invalid' };
+    }
+
+    const cleanReason = reason.trim() || 'Solicitado pelo cliente na demonstração';
+    if (order.status === 'awaiting_review') {
+      const cancelled = await this.repository.update(orderId, order.revision, (current) => {
+        if (current.status !== 'awaiting_review') return undefined;
+        return {
+          ...current,
+          status: 'cancelled',
+          cancelledBy: 'customer',
+          cancellationReason: cleanReason,
+          ...(current.paymentStatus === 'approved'
+            ? { refundStatus: 'requested' as const, refundAmountInCents: 0 }
+            : {}),
+          ...(current.paymentStatus === 'inconclusive' ? { needsRefundOnApproval: true } : {}),
+        };
+      });
+      return cancelled
+        ? { ok: true, outcome: 'cancelled' }
+        : { ok: false, outcome: 'invalid' };
+    }
+
+    if (order.cancellationRequested) return { ok: false, outcome: 'invalid' };
+    const requested = await this.repository.update(orderId, order.revision, (current) => {
+      if (['completed', 'cancelled'].includes(current.status) || current.cancellationRequested)
+        return undefined;
+      return { ...current, cancellationRequested: true, cancellationReason: cleanReason };
+    });
+    return requested
+      ? { ok: true, outcome: 'requested_admin' }
+      : { ok: false, outcome: 'invalid' };
+  }
+
+  async submitFeedback(
+    orderId: string,
+    rating: OrderFeedback['rating'],
+    kind: OrderFeedback['kind'],
+    comment: string,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
+    if (!order || !comment.trim() || !['completed', 'cancelled'].includes(order.status)) {
+      return false;
+    }
+    const feedback: OrderFeedback = {
+      rating,
+      kind,
+      comment: comment.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    return this.repository.update(orderId, order.revision, (current) => ({ ...current, feedback }));
   }
 
   findById(orderId: string): OrderSummary | null {
-    return this.orders().find((order) => order.id === orderId) ?? null;
+    return this.repository.findById(orderId) ?? null;
+  }
+
+  getById(orderId: string): Promise<OrderSummary | undefined> {
+    return this.repository.getById(orderId);
+  }
+
+  ordersForCustomer(customerId?: string): readonly OrderSummary[] {
+    if (!customerId) return [];
+    return this.repository.orders().filter((order) => order.customerId === customerId);
   }
 }

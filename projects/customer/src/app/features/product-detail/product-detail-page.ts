@@ -4,42 +4,62 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   MockCartService,
   MockCatalogService,
-  Product,
+  MockCustomerAuthService,
+  MockLocationService,
   ProductModifierGroup,
   ProductModifierOption,
   SelectedProductOption,
   formatBRL,
 } from '@raizes/data';
-import { RndButton, RndStatusBadge } from '@raizes/ui';
+import { RndAlert, RndButton, RndQuantityStepper, RndStatusBadge } from '@raizes/ui';
 
 @Component({
   selector: 'rnd-product-detail-page',
-  imports: [RouterLink, RndButton, RndStatusBadge],
+  imports: [RouterLink, RndAlert, RndButton, RndQuantityStepper, RndStatusBadge],
   template: `
     @if (product(); as item) {
       <a class="back-link" routerLink="/cardapio">← Voltar ao cardápio</a>
-      <div class="demo-notice" role="note">
-        <strong>Produto demonstrativo.</strong> Nome, descrição, adicionais e preços são fictícios.
-      </div>
+
       <div class="product-detail">
-        <div
-          class="product-visual"
-          role="img"
-          [attr.aria-label]="'Imagem ilustrativa de ' + item.name"
-        >
-          <span class="visual-leaf" aria-hidden="true"></span
-          ><span class="visual-mark" aria-hidden="true">RN</span>
-          <rnd-status-badge tone="warning">Imagem ilustrativa</rnd-status-badge>
+        <div class="product-visual">
+          @if (item.imageUrl) {
+            <img
+              class="product-visual__photo"
+              [src]="item.imageUrl"
+              [alt]="item.name + ' · ' + item.category"
+            />
+          } @else {
+            <span class="visual-leaf" aria-hidden="true"></span>
+            <span class="visual-mark" aria-hidden="true">RN</span>
+          }
+          <rnd-status-badge [tone]="availabilityTone(item.availability)">
+            {{ availabilityLabel(item.availability) }}
+          </rnd-status-badge>
         </div>
+
         <section class="product-config" aria-labelledby="product-name">
-          <p class="eyebrow">{{ item.category }}</p>
+          <p class="eyebrow">{{ item.category }} · {{ selectedLocation()?.city }}/{{ selectedLocation()?.state }}</p>
           <h1 id="product-name">{{ item.name }}</h1>
           <p class="description">{{ item.description }}</p>
           <p class="base-price">
-            {{ format(item.priceInCents ?? 0) }} <span>valor demonstrativo</span>
+            {{ item.priceInCents !== undefined ? format(item.priceInCents) : 'Preço a confirmar' }}
+            <span>valor demonstrativo na unidade</span>
           </p>
+
+          @if (item.availability !== 'available') {
+            <rnd-alert tone="warning">
+              <strong>Indisponível nesta unidade.</strong>
+              <p>
+                Este produto não pode ser adicionado ao pedido em
+                <strong>{{ selectedLocation()?.name }}</strong>. Você pode trocar de unidade ou
+                escolher outro item do cardápio.
+              </p>
+              <a routerLink="/unidades">Trocar unidade</a>
+            </rnd-alert>
+          }
+
           @for (group of item.modifierGroups ?? []; track group.id) {
-            <fieldset class="option-group">
+            <fieldset class="option-group" [disabled]="item.availability !== 'available'">
               <legend>
                 {{ group.name }}
                 @if (group.required) {
@@ -57,7 +77,7 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
                     [type]="group.selection === 'single' ? 'radio' : 'checkbox'"
                     [name]="group.id"
                     [checked]="isSelected(group.id, option.id)"
-                    [disabled]="isAtLimit(group, option.id)"
+                    [disabled]="item.availability !== 'available' || isAtLimit(group, option.id)"
                     (change)="toggleOption(group, option, $event)"
                   />
                   <span>{{ option.name }}</span>
@@ -70,42 +90,39 @@ import { RndButton, RndStatusBadge } from '@raizes/ui';
               }
             </fieldset>
           }
+
           <label class="note-field" for="product-note">Observações <span>opcional</span></label>
           <textarea
             id="product-note"
             rows="3"
             maxlength="160"
             placeholder="Alguma orientação para este item?"
+            [disabled]="item.availability !== 'available'"
             [value]="note()"
             (input)="updateNote($event)"
           ></textarea>
-          @if (!canAdd()) {
+
+          @if (item.availability === 'available' && !hasRequiredOptions()) {
             <p class="validation-note" role="status">
               Selecione uma opção obrigatória para continuar.
             </p>
           }
+
           <div class="add-row">
-            <div class="quantity-control" aria-label="Quantidade">
-              <button
-                type="button"
-                aria-label="Diminuir quantidade"
-                [disabled]="quantity() <= 1"
-                (click)="quantity.update((value) => value - 1)"
-              >
-                −
-              </button>
-              <output aria-live="polite">{{ quantity() }}</output>
-              <button
-                type="button"
-                aria-label="Aumentar quantidade"
-                (click)="quantity.update((value) => value + 1)"
-              >
-                +
-              </button>
-            </div>
-            <rnd-button size="large" [disabled]="!canAdd()" (click)="addToCart()"
-              >Adicionar · {{ format(totalInCents()) }}</rnd-button
-            >
+            <rnd-quantity-stepper
+              [quantity]="quantity()"
+              [min]="1"
+              [max]="99"
+              [label]="item.name"
+              (change)="changeQuantity($event)"
+            />
+            <rnd-button size="large" [disabled]="!canAdd()" (click)="addToCart()">
+              {{
+                item.availability === 'available'
+                  ? 'Adicionar · ' + format(totalInCents())
+                  : 'Indisponível na unidade'
+              }}
+            </rnd-button>
           </div>
         </section>
       </div>
@@ -123,12 +140,19 @@ export class ProductDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly catalog = inject(MockCatalogService);
+  private readonly locations = inject(MockLocationService);
   private readonly cart = inject(MockCartService);
+  private readonly auth = inject(MockCustomerAuthService);
   private readonly routeParams = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
+
+  protected readonly selectedLocation = this.locations.selectedLocation;
   protected readonly productId = computed(() => this.routeParams().get('id') ?? '');
-  protected readonly product = computed(() => this.catalog.findById(this.productId()));
+  protected readonly product = computed(() => {
+    const base = this.catalog.findById(this.productId());
+    return base ? this.catalog.resolveForLocation(base, this.locations.selectedLocationId()) : undefined;
+  });
   protected readonly choices = signal<Readonly<Record<string, readonly string[]>>>({});
   protected readonly quantity = signal(1);
   protected readonly note = signal('');
@@ -140,18 +164,38 @@ export class ProductDetailPage {
         .map((option) => this.toSelectedOption(group, option)),
     );
   });
-  protected readonly canAdd = computed(() =>
+  protected readonly hasRequiredOptions = computed(() =>
     (this.product()?.modifierGroups ?? [])
       .filter((group) => group.required)
       .every((group) => (this.choices()[group.id]?.length ?? 0) > 0),
   );
+  protected readonly canAdd = computed(() => {
+    const item = this.product();
+    return (
+      Boolean(item) &&
+      item?.availability === 'available' &&
+      item.priceInCents !== undefined &&
+      this.hasRequiredOptions()
+    );
+  });
   protected readonly totalInCents = computed(() => {
     const unit =
       (this.product()?.priceInCents ?? 0) +
       this.selectedOptions().reduce((sum, option) => sum + option.additionalPriceInCents, 0);
     return unit * this.quantity();
   });
-  protected format = formatBRL;
+  protected readonly format = formatBRL;
+
+  protected availabilityLabel(value: string): string {
+    if (value === 'available') return 'Disponível na unidade';
+    if (value === 'unavailable') return 'Indisponível';
+    return 'Consulte a unidade';
+  }
+
+  protected availabilityTone(value: string): 'neutral' | 'success' | 'warning' {
+    if (value === 'available') return 'success';
+    return value === 'unavailable' ? 'neutral' : 'warning';
+  }
 
   protected isSelected(groupId: string, optionId: string): boolean {
     return this.choices()[groupId]?.includes(optionId) ?? false;
@@ -187,6 +231,10 @@ export class ProductDetailPage {
     });
   }
 
+  protected changeQuantity(delta: number): void {
+    this.quantity.update((current) => Math.min(99, Math.max(1, current + delta)));
+  }
+
   protected updateNote(event: Event): void {
     this.note.set((event.target as HTMLTextAreaElement).value);
   }
@@ -194,10 +242,19 @@ export class ProductDetailPage {
   protected addToCart(): void {
     const product = this.product();
     if (!product || !this.canAdd()) return;
-    for (let i = 0; i < this.quantity(); i += 1) {
-      this.cart.add(product, this.selectedOptions(), this.note());
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], {
+        queryParams: { redirect: `/produtos/${product.id}` },
+      });
+      return;
     }
-    void this.router.navigate(['/carrinho']);
+    let added = false;
+    for (let i = 0; i < this.quantity(); i += 1) {
+      added = this.cart.add(product, this.selectedOptions(), this.note()) || added;
+    }
+    if (added) {
+      void this.router.navigate(['/carrinho']);
+    }
   }
 
   private toSelectedOption(

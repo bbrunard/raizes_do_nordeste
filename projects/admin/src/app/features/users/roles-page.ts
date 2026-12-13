@@ -1,81 +1,90 @@
-import { Component } from '@angular/core';
-import { AdminRole } from '@raizes/data';
-import { RndStatusBadge } from '@raizes/ui';
-
-interface RoleColumn {
-  readonly id: AdminRole;
-  readonly label: string;
-}
+import { Component, inject } from '@angular/core';
+import {
+  AdminPermission,
+  AdminRole,
+  MockAdminSessionService,
+  ROLE_PERMISSION_MAP,
+} from '@raizes/data';
+import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
 
 interface PermissionRow {
   readonly action: string;
   readonly scope: string;
-  readonly permissions: Readonly<Record<AdminRole, boolean>>;
+  readonly permission: AdminPermission;
 }
 
 @Component({
   selector: 'rnd-roles-page',
-  imports: [RndStatusBadge],
+  imports: [RndAlert, RndButton, RndStatusBadge],
   template: `
     <div class="page-heading">
       <div>
         <p class="eyebrow">ADMINISTRAÇÃO · ACESSOS</p>
         <h1>Usuários e permissões</h1>
         <p class="lead">
-          Matriz inicial para discutir a separação entre operação, cozinha e gestão.
+          Separação aplicada entre Atendente, Cozinha, Gerente e Administração da rede.
         </p>
       </div>
-      <rnd-status-badge tone="warning">Proposta · não aplicada</rnd-status-badge>
+      <rnd-status-badge tone="warning">Simulação no front-end</rnd-status-badge>
     </div>
-    <div class="demo-notice" role="note">
-      <strong>Referência de produto, não controle de segurança.</strong> Ainda não há autenticação
-      nem autorização no front-end ou backend. Valide esta matriz com os requisitos antes de
-      implementar acesso real.
-    </div>
-    <section class="role-summary" aria-label="Perfis previstos">
-      @for (role of roles; track role.id) {
-        <article>
-          <span class="role-code">{{ role.code }}</span>
-          <h2>{{ role.label }}</h2>
-          <p>{{ role.description }}</p>
+
+    <rnd-alert tone="warning" class="admin-notice">
+      <strong>Permissões simuladas na interface.</strong> Este controle bloqueia rotas e ações
+      incompatíveis no front-end para demonstração, mas não substitui autorização no servidor.
+    </rnd-alert>
+
+    <section class="role-summary" aria-label="Perfis disponíveis">
+      @for (profile of session.roleProfiles; track profile.role) {
+        <article [class.is-active]="session.currentRole() === profile.role">
+          <span class="role-code">{{ profile.code }}</span>
+          <h2>{{ profile.label }}</h2>
+          <p>{{ profile.description }}</p>
+          <rnd-button
+            size="compact"
+            [variant]="session.currentRole() === profile.role ? 'primary' : 'secondary'"
+            (click)="selectRole(profile.role)"
+          >
+            {{ session.currentRole() === profile.role ? 'Papel ativo' : 'Simular este papel' }}
+          </rnd-button>
         </article>
       }
     </section>
+
     <section class="matrix-section" aria-labelledby="matrix-title">
       <div class="matrix-heading">
-        <div>
-          <h2 id="matrix-title">Matriz preliminar</h2>
-          <p>Permissões propostas a partir das telas administrativas.</p>
-        </div>
+        <h2 id="matrix-title">Matriz de permissões aplicada</h2>
+        <p>Reflete exatamente os bloqueios ativos nos serviços e rotas administrativas.</p>
       </div>
       <div
         class="table-scroll"
         role="region"
-        aria-label="Matriz de permissões, role tab para rolar horizontalmente"
+        aria-label="Matriz de permissões, use a rolagem horizontal se necessário"
         tabindex="0"
       >
         <table>
           <thead>
             <tr>
               <th scope="col">Ação</th>
-              @for (role of roles; track role.id) {
-                <th scope="col">{{ role.label }}</th>
+              @for (profile of session.roleProfiles; track profile.role) {
+                <th scope="col">{{ profile.label }}</th>
               }
             </tr>
           </thead>
           <tbody>
-            @for (row of permissions; track row.action) {
+            @for (row of rows; track row.permission) {
               <tr>
                 <th scope="row">
-                  <strong>{{ row.action }}</strong><small>{{ row.scope }}</small>
+                  <strong>{{ row.action }}</strong>
+                  <small>{{ row.scope }}</small>
                 </th>
-                @for (role of roles; track role.id) {
+                @for (profile of session.roleProfiles; track profile.role) {
                   <td>
                     <span
-                      [class.allowed]="row.permissions[role.id]"
-                      [class.denied]="!row.permissions[role.id]"
-                      >{{ row.permissions[role.id] ? 'Permitido' : 'Sem acesso' }}</span
+                      [class.allowed]="isAllowed(profile.role, row.permission)"
+                      [class.denied]="!isAllowed(profile.role, row.permission)"
                     >
+                      {{ isAllowed(profile.role, row.permission) ? 'Permitido' : 'Sem acesso' }}
+                    </span>
                   </td>
                 }
               </tr>
@@ -88,66 +97,28 @@ interface PermissionRow {
   styleUrl: './roles-page.scss',
 })
 export class RolesPage {
-  protected readonly roles: readonly (RoleColumn & {
-    readonly code: string;
-    readonly description: string;
-  })[] = [
-    {
-      id: 'attendant',
-      code: 'OP',
-      label: 'Atendente',
-      description: 'Conferência dos pedidos e atendimento.',
-    },
-    { id: 'kitchen', code: 'CZ', label: 'Cozinha', description: 'Acesso às etapas de preparo.' },
-    {
-      id: 'manager',
-      code: 'GE',
-      label: 'Gerente',
-      description: 'Operação e acompanhamento financeiro.',
-    },
-    {
-      id: 'network_admin',
-      code: 'RE',
-      label: 'Administração da rede',
-      description: 'Gestão global de unidades e acessos.',
-    },
+  protected readonly session = inject(MockAdminSessionService);
+
+  protected readonly rows: readonly PermissionRow[] = [
+    { action: 'Consultar visão geral', scope: 'Indicadores da operação', permission: 'view_overview' },
+    { action: 'Consultar pedidos', scope: 'Fila de conferência e retirada', permission: 'view_orders' },
+    { action: 'Confirmar pedido pago', scope: 'Enviar pedido conferido à cozinha', permission: 'confirm_order' },
+    { action: 'Confirmar retirada do pedido', scope: 'Concluir pedido e creditar pontos', permission: 'confirm_pickup' },
+    { action: 'Avançar preparo na cozinha', scope: 'Confirmado → em preparo → pronto', permission: 'advance_kitchen' },
+    { action: 'Gerenciar substituições', scope: 'Registrar aceite ou recusa', permission: 'manage_substitutions' },
+    { action: 'Cancelar pedido', scope: 'Com motivo e registro em auditoria', permission: 'cancel_order' },
+    { action: 'Processar estornos', scope: 'Análise e estorno parcial/total', permission: 'manage_refunds' },
+    { action: 'Gerir catálogo e disponibilidade', scope: 'Disponibilidade por unidade', permission: 'manage_catalog' },
+    { action: 'Gerir unidades da rede', scope: 'Ativar/pausar/criar unidades', permission: 'manage_locations' },
+    { action: 'Gerenciar usuários e permissões', scope: 'Acesso administrativo global', permission: 'manage_users' },
+    { action: 'Consultar auditoria', scope: 'Histórico detalhado de ações', permission: 'view_audit' },
   ];
 
-  protected readonly permissions: readonly PermissionRow[] = [
-    {
-      action: 'Consultar pedidos',
-      scope: 'Pedidos da unidade',
-      permissions: { attendant: true, kitchen: true, manager: true, network_admin: true },
-    },
-    {
-      action: 'Confirmar pedido pago',
-      scope: 'Antes de enviar à cozinha',
-      permissions: { attendant: true, kitchen: false, manager: true, network_admin: true },
-    },
-    {
-      action: 'Avançar preparo',
-      scope: 'Confirmado → preparo → pronto',
-      permissions: { attendant: false, kitchen: true, manager: true, network_admin: true },
-    },
-    {
-      action: 'Registrar cancelamento',
-      scope: 'Com motivo e confirmação',
-      permissions: { attendant: false, kitchen: false, manager: true, network_admin: true },
-    },
-    {
-      action: 'Processar estorno',
-      scope: 'Fluxo financeiro autorizado',
-      permissions: { attendant: false, kitchen: false, manager: true, network_admin: true },
-    },
-    {
-      action: 'Editar catálogo da rede',
-      scope: 'Produtos, categorias e preços',
-      permissions: { attendant: false, kitchen: false, manager: false, network_admin: true },
-    },
-    {
-      action: 'Gerenciar usuários e unidades',
-      scope: 'Acesso administrativo global',
-      permissions: { attendant: false, kitchen: false, manager: false, network_admin: true },
-    },
-  ];
+  protected isAllowed(role: AdminRole, permission: AdminPermission): boolean {
+    return ROLE_PERMISSION_MAP[role].includes(permission);
+  }
+
+  protected selectRole(role: AdminRole): void {
+    this.session.setRole(role);
+  }
 }
