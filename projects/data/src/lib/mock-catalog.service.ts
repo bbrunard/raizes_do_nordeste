@@ -10,7 +10,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bolos',
     priceInCents: 1800,
     availability: 'available',
-    imageUrl: '/images/bolo-de-milho.jpg',
+    imageUrl: 'images/bolo-de-milho.jpg',
     locationOverrides: {
       'recife-centro-demo': { availability: 'available', priceInCents: 1800 },
       'fortaleza-demo': { availability: 'available', priceInCents: 1900 },
@@ -24,7 +24,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Pratos regionais',
     priceInCents: 2200,
     availability: 'available',
-    imageUrl: '/images/cuscuz.jpg',
+    imageUrl: 'images/cuscuz.jpg',
     locationOverrides: {
       'recife-centro-demo': { availability: 'available', priceInCents: 2200 },
       'fortaleza-demo': { availability: 'available', priceInCents: 2100 },
@@ -63,7 +63,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bebidas',
     priceInCents: 900,
     availability: 'available',
-    imageUrl: '/images/suco-de-caju.jpg',
+    imageUrl: 'images/suco-de-caju.jpg',
     locationOverrides: {
       'recife-centro-demo': { availability: 'available', priceInCents: 900 },
       'fortaleza-demo': { availability: 'available', priceInCents: 850 },
@@ -77,7 +77,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Lanches',
     priceInCents: 1200,
     availability: 'available',
-    imageUrl: '/images/pao-de-queijo.jpg',
+    imageUrl: 'images/pao-de-queijo.jpg',
     locationOverrides: {
       'recife-centro-demo': { availability: 'available', priceInCents: 1200 },
       'fortaleza-demo': { availability: 'unavailable', priceInCents: 1200 },
@@ -91,7 +91,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Lanches',
     priceInCents: 1600,
     availability: 'available',
-    imageUrl: '/images/tapioca.jpg',
+    imageUrl: 'images/tapioca.jpg',
     locationOverrides: {
       'recife-centro-demo': { availability: 'available', priceInCents: 1600 },
       'fortaleza-demo': { availability: 'available', priceInCents: 1550 },
@@ -105,7 +105,7 @@ export const SAMPLE_PRODUCTS: readonly Product[] = [
     category: 'Bebidas',
     priceInCents: 600,
     availability: 'available',
-    imageUrl: '/images/cafe.jpg',
+    imageUrl: 'images/cafe.jpg',
     locationOverrides: {
       'recife-centro-demo': { availability: 'available', priceInCents: 600 },
       'fortaleza-demo': { availability: 'available', priceInCents: 600 },

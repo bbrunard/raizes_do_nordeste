@@ -47,7 +47,7 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
       <section class="promo-strip" aria-label="Promoções vigentes na demonstração">
         <div class="promo-strip__header">
           <h2>Campanhas e cupons vigentes</h2>
-          <span>Aplique no carrinho ou no checkout</span>
+          <span>Aplique na sacola ou no checkout</span>
         </div>
         <div class="promo-grid">
           @for (promo of activePromotions(); track promo.id) {
@@ -112,7 +112,10 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
             </rnd-button>
           </rnd-alert>
         } @else if (visibleProducts().length) {
-          <div class="product-grid">
+          <div
+            class="product-grid"
+            style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr))"
+          >
             @for (product of visibleProducts(); track product.id) {
               <rnd-product-card
                 [title]="product.name"
@@ -154,7 +157,7 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
       </section>
       <aside class="order-summary" aria-labelledby="order-title">
         <div class="order-summary__heading">
-          <h2 id="order-title">Seu pedido</h2>
+          <h2 id="order-title">Sua sacola</h2>
           <span>{{ cart.itemCount() }}</span>
         </div>
         @if (cart.lines().length) {
@@ -170,14 +173,14 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
             <span>Subtotal</span><strong>{{ format(cart.subtotalInCents()) }}</strong>
           </div>
           <p class="summary-caption">
-            Entrega, cupons e taxas, se aplicáveis, são detalhados no carrinho e no checkout.
+            Entrega, cupons e taxas, se aplicáveis, são detalhados na sacola e no checkout.
           </p>
           <rnd-button [disabled]="!cart.itemCount()" (click)="goToCart()"
-            >Revisar carrinho</rnd-button
+            >Revisar sacola</rnd-button
           >
         } @else {
           <div class="empty-cart">
-            <p>Seu carrinho está vazio.</p>
+            <p>Sua sacola está vazia.</p>
             <span>Adicione itens disponíveis da unidade para começar.</span>
           </div>
         }
@@ -260,7 +263,7 @@ export class MenuPage {
       return;
     }
     if (this.cart.add(product)) {
-      this.feedback.set(`${product.name} adicionado ao carrinho.`);
+      this.feedback.set(`${product.name} adicionado à sacola.`);
     }
   }
 

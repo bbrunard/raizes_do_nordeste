@@ -60,6 +60,12 @@
   font-size: 0.75rem;
   font-weight: 700;
   text-decoration: underline;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
 }
 
 .summary-row--discount strong {
@@ -81,8 +87,7 @@
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
-
-  transition: color 160ms ease;
+  transition: color var(--duration-fast) var(--ease-standard);
 
   &:hover {
     color: var(--color-clay-700);
@@ -158,9 +163,9 @@
 
 .cart-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 21rem;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 21rem);
   align-items: start;
-  gap: 1.5rem;
+  gap: var(--space-6);
 }
 
 .cart-list {
@@ -184,10 +189,9 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-
   transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--duration-normal) var(--ease-standard),
+    box-shadow var(--duration-normal) var(--ease-standard);
 
   &:hover {
     border-color: var(--color-border-strong);
@@ -339,10 +343,9 @@
   text-decoration: none;
 
   cursor: pointer;
-
   transition:
-    color 160ms ease,
-    background-color 160ms ease;
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 
   &:hover {
     color: var(--color-danger);
@@ -490,8 +493,8 @@
 
 @media (max-width: 950px) {
   .cart-layout {
-    grid-template-columns: minmax(0, 1fr) 18rem;
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 18rem);
+    gap: var(--space-4);
   }
 
   .cart-item {
@@ -507,6 +510,7 @@
 @media (max-width: 760px) {
   :host {
     width: calc(100% - 2rem);
+    margin-inline: auto;
     padding-top: 2rem;
   }
 
@@ -546,6 +550,22 @@
 
   .summary-card {
     padding: 1.1rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .cart-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .item-art {
+    min-height: 8rem;
+  }
+
+  .item-heading {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
   }
 }
 
