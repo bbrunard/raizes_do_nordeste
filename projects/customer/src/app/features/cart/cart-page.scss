@@ -1,8 +1,69 @@
 :host {
   display: block;
-  width: min(100% - 3rem, 1180px);
-  margin-inline: auto;
-  padding-block: 3rem 1rem;
+}
+
+.cart-alert {
+  display: block;
+  margin-bottom: var(--space-5);
+}
+
+.cart-item.is-unavailable {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-subtle);
+}
+
+.unavailable-tag {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.coupon-box {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+
+  label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+}
+
+.coupon-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.coupon-message {
+  margin: 0;
+  color: var(--color-success-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  &--error {
+    color: var(--color-danger-text);
+  }
+}
+
+.clear-coupon {
+  justify-self: start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-danger-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.summary-row--discount strong {
+  color: var(--color-success-text);
 }
 
 /* ========================================

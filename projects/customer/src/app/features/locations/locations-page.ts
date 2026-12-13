@@ -1,6 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { MockLocationService, StoreLocation, formatBRL } from '@raizes/data';
+import {
+  MockCartService,
+  MockCatalogService,
+  MockLocationService,
+  StoreLocation,
+  formatBRL,
+} from '@raizes/data';
 import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
 
 @Component({
@@ -11,16 +17,19 @@ import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
       <div>
         <p class="eyebrow">UNIDADES</p>
         <h1>Escolha onde pedir</h1>
-        <p class="lead">Veja as opções de retirada e entrega de cada unidade demonstrativa.</p>
+        <p class="lead">
+          Veja a disponibilidade de retirada, entrega e cardápio de cada unidade demonstrativa.
+        </p>
       </div>
       <rnd-status-badge tone="warning">Dados fictícios</rnd-status-badge>
     </div>
     <rnd-alert tone="warning"
       ><strong>Simulação local.</strong> Endereços, horários, taxas e prazos não representam
-      unidades reais.</rnd-alert
+      unidades reais. Ao trocar de unidade, disponibilidade e preços do cardápio são
+      atualizados.</rnd-alert
     >
     <section class="location-grid" aria-label="Unidades demonstrativas">
-      @for (location of locationService.locations; track location.id) {
+      @for (location of locationService.activeLocations(); track location.id) {
         <article
           class="location-card"
           [class.is-selected]="locationService.selectedLocationId() === location.id"
@@ -77,10 +86,15 @@ import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
 })
 export class LocationsPage {
   protected readonly locationService = inject(MockLocationService);
+  private readonly cart = inject(MockCartService);
+  private readonly catalog = inject(MockCatalogService);
   private readonly router = inject(Router);
   protected readonly format = formatBRL;
 
   protected chooseLocation(location: StoreLocation): void {
-    if (this.locationService.selectLocation(location.id)) void this.router.navigate(['/cardapio']);
+    if (this.locationService.selectLocation(location.id)) {
+      this.cart.syncPricesForLocation(this.catalog, location.id);
+      void this.router.navigate(['/cardapio']);
+    }
   }
 }

@@ -52,7 +52,7 @@
               }
             ],
             "styles": [
-              "projects/customer/src/styles.scss"
+              "projects/customer/src/tailwind.css"
             ]
           },
           "configurations": {
@@ -146,7 +146,7 @@
               }
             ],
             "styles": [
-              "projects/admin/src/styles.scss"
+              "projects/admin/src/tailwind.css"
             ]
           },
           "configurations": {
@@ -184,6 +184,13 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/admin/tsconfig.spec.json",
+            "runner": "vitest"
+          }
         }
       }
     },

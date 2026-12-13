@@ -1,5 +1,10 @@
 export type Availability = 'available' | 'unavailable' | 'unknown';
 
+export interface ProductLocationOverride {
+  readonly availability?: Availability;
+  readonly priceInCents?: number;
+}
+
 export interface Product {
   readonly id: string;
   readonly name: string;
@@ -9,6 +14,7 @@ export interface Product {
   readonly availability: Availability;
   readonly imageUrl?: string;
   readonly modifierGroups?: readonly ProductModifierGroup[];
+  readonly locationOverrides?: Readonly<Record<string, ProductLocationOverride>>;
 }
 
 export interface ProductModifierOption {
@@ -57,6 +63,13 @@ export interface DeliveryAddress {
   readonly reference?: string;
 }
 
+export interface OrderFeedback {
+  readonly rating: 1 | 2 | 3 | 4 | 5;
+  readonly kind: 'evaluation' | 'complaint';
+  readonly comment: string;
+  readonly createdAt: string;
+}
+
 export interface OrderSummary {
   readonly id: string;
   readonly customerId?: string;
@@ -67,6 +80,10 @@ export interface OrderSummary {
   readonly storeLocation: StoreLocation;
   readonly deliveryAddress?: DeliveryAddress;
   readonly createdAt: string;
+  readonly subtotalInCents?: number;
+  readonly deliveryFeeInCents?: number;
+  readonly discountInCents?: number;
+  readonly promotionCode?: string;
   readonly totalInCents: number;
   /** Amount authorized by the simulated payment flow. */
   readonly paymentAmountInCents?: number;
@@ -74,6 +91,14 @@ export interface OrderSummary {
   readonly customerEmail?: string;
   readonly customerPhone?: string;
   readonly items?: readonly CartLine[];
+  readonly refundStatus?: RefundStatus;
+  readonly refundAmountInCents?: number;
+  readonly substitution?: SubstitutionRequest;
+  readonly cancellationRequested?: boolean;
+  readonly cancellationReason?: string;
+  readonly cancelledBy?: 'customer' | AdminRole;
+  readonly needsRefundOnApproval?: boolean;
+  readonly feedback?: OrderFeedback;
 }
 
 export type RefundStatus = 'none' | 'requested' | 'processing' | 'partial' | 'refunded';
@@ -85,6 +110,7 @@ export interface SubstitutionRequest {
   readonly priceDifferenceInCents: number;
   readonly reason: string;
   readonly status: SubstitutionStatus;
+  readonly complementaryChargeSimulated?: boolean;
 }
 
 export interface AdminOrder extends OrderSummary {
@@ -93,15 +119,43 @@ export interface AdminOrder extends OrderSummary {
   readonly substitution?: SubstitutionRequest;
 }
 
+export type AuditOperationType =
+  | 'order_review'
+  | 'kitchen_progress'
+  | 'pickup_confirmation'
+  | 'cancellation'
+  | 'refund'
+  | 'substitution'
+  | 'catalog'
+  | 'location'
+  | 'payment_resolution';
+
 export interface AuditEvent {
   readonly id: string;
   readonly orderId: string;
   readonly action: string;
   readonly actorRole: AdminRole;
+  readonly actorName?: string;
+  readonly operationType?: AuditOperationType;
+  readonly context?: string;
   readonly createdAt: string;
 }
 
 export type AdminRole = 'attendant' | 'kitchen' | 'manager' | 'network_admin';
+
+export type AdminPermission =
+  | 'view_overview'
+  | 'view_orders'
+  | 'confirm_order'
+  | 'confirm_pickup'
+  | 'advance_kitchen'
+  | 'manage_substitutions'
+  | 'cancel_order'
+  | 'manage_refunds'
+  | 'manage_catalog'
+  | 'manage_locations'
+  | 'manage_users'
+  | 'view_audit';
 
 export interface StoreLocation {
   readonly id: string;
@@ -110,11 +164,64 @@ export interface StoreLocation {
   readonly state: string;
   readonly address: string;
   readonly openingHours?: string;
+  readonly active?: boolean;
   readonly pickupAvailable: boolean;
   readonly deliveryAvailable: boolean;
   readonly deliveryFeeInCents: number;
   readonly pickupEstimateMinutes: number;
   readonly deliveryEstimateMinutes: number;
+}
+
+export interface Promotion {
+  readonly id: string;
+  readonly code: string;
+  readonly title: string;
+  readonly description: string;
+  readonly discountType: 'percentage' | 'fixed_cents';
+  readonly discountValue: number;
+  readonly minSubtotalInCents: number;
+  readonly validUntil: string;
+  readonly active: boolean;
+  readonly applicableCategories?: readonly string[];
+  readonly locationIds?: readonly string[];
+}
+
+export interface PromotionEvaluation {
+  readonly valid: boolean;
+  readonly promotion?: Promotion;
+  readonly discountInCents: number;
+  readonly reason?: string;
+}
+
+export interface CustomerAccount {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string;
+  readonly createdAt: string;
+  readonly isDemo: true;
+}
+
+export interface PrivacyPreferences {
+  readonly personalization: boolean;
+  readonly marketing: boolean;
+  readonly updatedAt: string;
+}
+
+export interface LgpdRequest {
+  readonly id: string;
+  readonly customerId: string;
+  readonly type: 'access_export' | 'deletion';
+  readonly status: 'registered_demo';
+  readonly note: string;
+  readonly createdAt: string;
+}
+
+export interface LoyaltyReward {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly pointsCost: number;
 }
 
 export type LoyaltyTransactionType = 'credit' | 'debit';

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { customerAuthGuard } from './core/customer-auth.guard';
 import { HomePage } from './features/home/home-page';
 
 export const routes: Routes = [
@@ -28,7 +29,13 @@ export const routes: Routes = [
     title: 'Carrinho',
   },
   {
+    path: 'entrar',
+    loadComponent: () => import('./features/auth/auth-page').then((module) => module.AuthPage),
+    title: 'Entrar ou cadastrar',
+  },
+  {
     path: 'conta',
+    canActivate: [customerAuthGuard],
     loadComponent: () =>
       import('./features/account/account-page').then((module) => module.AccountPage),
     title: 'Minha conta',

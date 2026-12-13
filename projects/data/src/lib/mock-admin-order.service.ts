@@ -4,6 +4,7 @@ import {
   AdminOrder,
   AdminRole,
   AuditEvent,
+  AuditOperationType,
   CartLine,
   OrderStatus,
   PaymentStatus,
@@ -51,7 +52,9 @@ function seedOrder(
   refundStatus: AdminOrder['refundStatus'] = 'none',
   substitution?: AdminOrder['substitution'],
   customerId?: string,
+  locationIndex = 0,
 ): AdminOrder {
+  const totalInCents = items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0);
   return {
     id,
     status,
@@ -59,15 +62,12 @@ function seedOrder(
     customerId,
     paymentMethod: 'pix',
     fulfillmentType: 'pickup',
-    storeLocation: DEMONSTRATION_LOCATIONS[0],
+    storeLocation: DEMONSTRATION_LOCATIONS[locationIndex] ?? DEMONSTRATION_LOCATIONS[0],
     customerName,
     createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     items,
-    totalInCents: items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0),
-    paymentAmountInCents: items.reduce(
-      (sum, item) => sum + item.unitPriceInCents * item.quantity,
-      0,
-    ),
+    totalInCents,
+    paymentAmountInCents: totalInCents,
     refundStatus,
     substitution,
   };
@@ -97,6 +97,10 @@ const DEMO_ADMIN_ORDERS: readonly AdminOrder[] = [
     'Lia (demonstração)',
     [sampleLine(3, 1)],
     3,
+    'none',
+    undefined,
+    undefined,
+    1,
   ),
   seedOrder(
     'RN-DEMO-203',
@@ -187,7 +191,11 @@ export class MockAdminOrderService {
   );
   private auditSequence = 1;
 
-  confirmForKitchen(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
+  confirmForKitchen(
+    orderId: string,
+    actorRole: AdminRole = 'attendant',
+    actorName?: string,
+  ): boolean {
     const order = this.findById(orderId);
     if (
       !order ||
@@ -197,32 +205,51 @@ export class MockAdminOrderService {
       (order.substitution && order.substitution.status === 'pending')
     )
       return false;
-    this.updateStatus(orderId, 'confirmed', actorRole, 'Pedido conferido e enviado à cozinha');
+    this.updateStatus(
+      orderId,
+      'confirmed',
+      actorRole,
+      'Pedido conferido e enviado à cozinha',
+      'order_review',
+      actorName,
+      `Unidade ${order.storeLocation.city}/${order.storeLocation.state}`,
+    );
     return true;
   }
 
-  advanceKitchen(orderId: string, actorRole: AdminRole = 'kitchen'): boolean {
+  advanceKitchen(
+    orderId: string,
+    actorRole: AdminRole = 'kitchen',
+    actorName?: string,
+  ): boolean {
     const order = this.findById(orderId);
 
     if (!order || !['kitchen', 'manager', 'network_admin'].includes(actorRole)) return false;
 
-    // A cozinha só pode iniciar ou finalizar o preparo.
     if (!['confirmed', 'preparing'].includes(order.status)) return false;
 
     const next = ALLOWED_TRANSITIONS[order.status][0];
 
     if (!next) return false;
 
-    this.updateStatus(orderId, next, actorRole, this.transitionLabel(next));
+    this.updateStatus(
+      orderId,
+      next,
+      actorRole,
+      this.transitionLabel(next),
+      'kitchen_progress',
+      actorName,
+      `Transição ${order.status} → ${next}`,
+    );
 
     return true;
   }
 
-  registerPickup(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
-    return this.confirmPickup(orderId, actorRole);
+  registerPickup(orderId: string, actorRole: AdminRole = 'attendant', actorName?: string): boolean {
+    return this.confirmPickup(orderId, actorRole, actorName);
   }
 
-  confirmPickup(orderId: string, actorRole: AdminRole = 'attendant'): boolean {
+  confirmPickup(orderId: string, actorRole: AdminRole = 'attendant', actorName?: string): boolean {
     const order = this.findById(orderId);
 
     if (!order || order.status !== 'ready') {
@@ -233,7 +260,17 @@ export class MockAdminOrderService {
       return false;
     }
 
-    this.updateStatus(orderId, 'completed', actorRole, 'Retirada do pedido confirmada');
+    this.updateStatus(
+      orderId,
+      'completed',
+      actorRole,
+      'Retirada do pedido confirmada',
+      'pickup_confirmation',
+      actorName,
+      order.customerId
+        ? `Cliente ${order.customerId} elegível ao crédito de fidelidade`
+        : 'Pedido demonstrativo sem vínculo de fidelidade',
+    );
 
     if (order.customerId) {
       const points = Math.floor(order.totalInCents / 100);
@@ -246,7 +283,64 @@ export class MockAdminOrderService {
     return true;
   }
 
-  cancelOrder(orderId: string, actorRole: AdminRole = 'manager'): boolean {
+  resolveInconclusivePayment(
+    orderId: string,
+    result: 'approved' | 'declined',
+    actorRole: AdminRole = 'manager',
+    actorName?: string,
+  ): boolean {
+    const order = this.findById(orderId);
+    if (
+      !order ||
+      !['attendant', 'manager', 'network_admin'].includes(actorRole) ||
+      order.paymentStatus !== 'inconclusive'
+    ) {
+      return false;
+    }
+
+    const lateApprovalOnCancelled = order.status === 'cancelled' && result === 'approved';
+    this.orders.update((current) =>
+      current.map((item) =>
+        item.id === orderId
+          ? {
+              ...item,
+              paymentStatus: result,
+              ...(lateApprovalOnCancelled
+                ? {
+                    refundStatus: 'requested' as const,
+                    refundAmountInCents: item.refundAmountInCents ?? 0,
+                    needsRefundOnApproval: true,
+                  }
+                : {}),
+            }
+          : item,
+      ),
+    );
+
+    this.recordAudit(
+      orderId,
+      lateApprovalOnCancelled
+        ? 'Pagamento inconclusivo confirmado após cancelamento; solicitação de estorno aberta'
+        : result === 'approved'
+          ? 'Pagamento inconclusivo resolvido como aprovado na demonstração'
+          : 'Pagamento inconclusivo resolvido como recusado na demonstração',
+      actorRole,
+      'payment_resolution',
+      actorName,
+      lateApprovalOnCancelled
+        ? 'Regra 3.6: aprovação posterior a cancelamento requer estorno'
+        : `Resultado simulado: ${result}`,
+    );
+
+    return true;
+  }
+
+  cancelOrder(
+    orderId: string,
+    actorRole: AdminRole = 'manager',
+    reason = 'Cancelamento administrativo registrado na demonstração',
+    actorName?: string,
+  ): boolean {
     const order = this.findById(orderId);
     if (
       !order ||
@@ -254,28 +348,37 @@ export class MockAdminOrderService {
       ['completed', 'cancelled'].includes(order.status)
     )
       return false;
+    const wasInconclusive = order.paymentStatus === 'inconclusive';
     this.orders.update((current) =>
       current.map((item) =>
         item.id === orderId
           ? {
               ...item,
               status: 'cancelled' as const,
+              cancelledBy: actorRole,
+              cancellationReason: reason.trim() || undefined,
               refundStatus:
                 item.paymentStatus === 'approved' ? ('requested' as const) : item.refundStatus,
               refundAmountInCents: item.paymentStatus === 'approved' ? 0 : item.refundAmountInCents,
+              ...(wasInconclusive ? { needsRefundOnApproval: true } : {}),
             }
           : item,
       ),
     );
     this.recordAudit(
       orderId,
-      'Cancelamento registrado; análise financeira segue separada',
+      wasInconclusive
+        ? 'Cancelamento registrado com pagamento inconclusivo; monitorar estorno se houver aprovação posterior'
+        : 'Cancelamento registrado; análise financeira segue separada',
       actorRole,
+      'cancellation',
+      actorName,
+      reason.trim() || `Estado anterior: ${order.status}`,
     );
     return true;
   }
 
-  beginRefund(orderId: string, actorRole: AdminRole = 'manager'): boolean {
+  beginRefund(orderId: string, actorRole: AdminRole = 'manager', actorName?: string): boolean {
     const order = this.findById(orderId);
 
     if (
@@ -290,7 +393,14 @@ export class MockAdminOrderService {
 
     this.updateRefund(orderId, 'processing', order.refundAmountInCents ?? 0);
 
-    this.recordAudit(orderId, 'Análise de estorno iniciada', actorRole);
+    this.recordAudit(
+      orderId,
+      'Análise de estorno iniciada',
+      actorRole,
+      'refund',
+      actorName,
+      `Pago: R$ ${((order.paymentAmountInCents ?? order.totalInCents) / 100).toFixed(2)}`,
+    );
     return true;
   }
 
@@ -298,6 +408,7 @@ export class MockAdminOrderService {
     orderId: string,
     amountInCents: number,
     actorRole: AdminRole = 'manager',
+    actorName?: string,
   ): boolean {
     const order = this.findById(orderId);
 
@@ -310,17 +421,18 @@ export class MockAdminOrderService {
     }
 
     const alreadyRefunded = order.refundAmountInCents ?? 0;
+    const paidAmount = order.paymentAmountInCents ?? order.totalInCents;
 
     // O valor recebido representa o total acumulado, não apenas a parcela atual.
     if (
       !Number.isSafeInteger(amountInCents) ||
       amountInCents <= alreadyRefunded ||
-      amountInCents > (order.paymentAmountInCents ?? order.totalInCents)
+      amountInCents > paidAmount
     ) {
       return false;
     }
 
-    const isFullRefund = amountInCents === (order.paymentAmountInCents ?? order.totalInCents);
+    const isFullRefund = amountInCents === paidAmount;
 
     this.orders.update((current) =>
       current.map((item) =>
@@ -341,6 +453,9 @@ export class MockAdminOrderService {
         ? 'Estorno total concluído na demonstração'
         : 'Estorno parcial registrado na demonstração',
       actorRole,
+      'refund',
+      actorName,
+      `Acumulado estornado: ${amountInCents} centavos de ${paidAmount} centavos`,
     );
 
     return true;
@@ -350,6 +465,7 @@ export class MockAdminOrderService {
     orderId: string,
     status: Exclude<SubstitutionStatus, 'pending'>,
     actorRole: AdminRole = 'attendant',
+    actorName?: string,
   ): boolean {
     const order = this.findById(orderId);
     if (
@@ -396,6 +512,10 @@ export class MockAdminOrderService {
       0,
     );
     const allItemsRemoved = status === 'declined' && items.length === 0;
+    const paidAmount = order.paymentAmountInCents ?? order.totalInCents;
+    const cheaperAccepted = status === 'accepted' && totalInCents < paidAmount;
+    const moreExpensiveAccepted = status === 'accepted' && totalInCents > paidAmount;
+
     this.orders.update((current) =>
       current.map((item) =>
         item.id === orderId
@@ -403,17 +523,18 @@ export class MockAdminOrderService {
               ...item,
               items,
               totalInCents,
-              paymentAmountInCents:
-                status === 'accepted'
-                  ? totalInCents
-                  : (item.paymentAmountInCents ?? item.totalInCents),
-              ...(status === 'declined' && item.paymentStatus === 'approved'
+              paymentAmountInCents: moreExpensiveAccepted ? totalInCents : paidAmount,
+              ...((status === 'declined' || cheaperAccepted) && item.paymentStatus === 'approved'
                 ? {
                     refundStatus: 'requested' as const,
                     refundAmountInCents: item.refundAmountInCents ?? 0,
                   }
                 : {}),
-              substitution: { ...substitution, status },
+              substitution: {
+                ...substitution,
+                status,
+                ...(moreExpensiveAccepted ? { complementaryChargeSimulated: true } : {}),
+              },
               ...(allItemsRemoved ? { status: 'cancelled' as const } : {}),
             }
           : item,
@@ -421,12 +542,34 @@ export class MockAdminOrderService {
     );
     const action =
       status === 'accepted'
-        ? 'Substituição aceita; item e total atualizados na demonstração'
+        ? moreExpensiveAccepted
+          ? 'Substituição com acréscimo autorizada; cobrança complementar simulada na demonstração'
+          : cheaperAccepted
+            ? 'Substituição de menor valor aceita; diferença encaminhada para estorno parcial'
+            : 'Substituição aceita; item e total atualizados na demonstração'
         : allItemsRemoved
           ? 'Substituição recusada; pedido cancelado porque não restaram itens'
           : 'Substituição recusada; item indisponível removido e total atualizado';
-    this.recordAudit(orderId, action, actorRole);
+    this.recordAudit(
+      orderId,
+      action,
+      actorRole,
+      'substitution',
+      actorName,
+      `${substitution.originalProductName} → ${substitution.suggestedProductName} (dif.: ${substitution.priceDifferenceInCents} centavos)`,
+    );
     return true;
+  }
+
+  recordOperationalEvent(
+    resourceId: string,
+    action: string,
+    actorRole: AdminRole,
+    operationType: AuditOperationType,
+    context?: string,
+    actorName?: string,
+  ): void {
+    this.recordAudit(resourceId, action, actorRole, operationType, actorName, context);
   }
 
   refundOrders(status?: RefundStatus): readonly AdminOrder[] {
@@ -450,11 +593,14 @@ export class MockAdminOrderService {
     status: OrderStatus,
     actorRole: AdminRole,
     action: string,
+    operationType: AuditOperationType,
+    actorName?: string,
+    context?: string,
   ): void {
     this.orders.update((current) =>
       current.map((order) => (order.id === orderId ? { ...order, status } : order)),
     );
-    this.recordAudit(orderId, action, actorRole);
+    this.recordAudit(orderId, action, actorRole, operationType, actorName, context);
   }
 
   private updateRefund(
@@ -469,13 +615,23 @@ export class MockAdminOrderService {
     );
   }
 
-  private recordAudit(orderId: string, action: string, actorRole: AdminRole): void {
+  private recordAudit(
+    orderId: string,
+    action: string,
+    actorRole: AdminRole,
+    operationType?: AuditOperationType,
+    actorName?: string,
+    context?: string,
+  ): void {
     this.auditEvents.update((events) => [
       {
         id: `audit-${this.auditSequence++}`,
         orderId,
         action,
         actorRole,
+        actorName,
+        operationType,
+        context,
         createdAt: new Date().toISOString(),
       },
       ...events,

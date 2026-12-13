@@ -4,5 +4,8 @@ export * from './lib/mock-cart.service';
 export * from './lib/mock-order.service';
 export * from './lib/format-currency';
 export * from './lib/mock-admin-order.service';
+export * from './lib/mock-admin-session.service';
 export * from './lib/mock-location.service';
 export * from './lib/mock-loyalty.service';
+export * from './lib/mock-promotion.service';
+export * from './lib/mock-customer-auth.service';
