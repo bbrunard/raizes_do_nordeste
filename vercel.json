@@ -1,5 +1,5 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "$schema": "",
   "buildCommand": "npm run build:site",
   "outputDirectory": "dist/raizes-site",
   "redirects": [
