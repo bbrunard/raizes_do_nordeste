@@ -93,10 +93,14 @@
 
 .column-orders {
   display: grid;
+  min-width: 0;
   gap: 0.8rem;
 }
 
 .kitchen-order {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 0.95rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -129,10 +133,26 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+  min-width: 0;
+
+  > div {
+    min-width: 0;
+  }
 
   h3 {
     margin: 0.2rem 0 0;
     font-size: 0.96rem;
+    overflow-wrap: anywhere;
+  }
+
+  rnd-status-badge {
+    min-width: 0;
+    max-width: 55%;
+
+    ::ng-deep .badge {
+      max-width: 100%;
+      white-space: normal;
+    }
   }
 }
 

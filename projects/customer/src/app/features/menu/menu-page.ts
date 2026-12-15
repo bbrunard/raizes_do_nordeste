@@ -113,10 +113,7 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
             </rnd-button>
           </rnd-alert>
         } @else if (visibleProducts().length) {
-          <div
-            class="product-grid"
-            style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr))"
-          >
+          <div class="product-grid">
             @for (product of visibleProducts(); track product.id) {
               <rnd-product-card
                 [title]="product.name"
