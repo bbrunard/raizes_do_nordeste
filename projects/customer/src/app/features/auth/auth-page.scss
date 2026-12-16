@@ -106,10 +106,15 @@
   font-weight: 600;
 }
 
-.auth-actions {
+.login-actions {
   display: flex;
-  flex-direction: column;
   gap: var(--space-3);
+  width: 100%;
+
+  rnd-button {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 .demo-credentials {

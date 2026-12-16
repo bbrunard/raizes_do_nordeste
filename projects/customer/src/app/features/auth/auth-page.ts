@@ -91,10 +91,11 @@ import { BrnTabs, BrnTabsContent, BrnTabsList, BrnTabsTrigger } from '@spartan-n
               <p class="form-error" role="alert">{{ loginError() }}</p>
             }
 
-            <div class="auth-actions">
+            <div class="login-actions">
               <rnd-button size="large" type="submit">Entrar na conta</rnd-button>
+
               <rnd-button size="large" variant="secondary" (click)="quickDemoLogin()">
-                Usar conta demo (cliente.demo&#64;exemplo.invalid)
+                Usar conta demo
               </rnd-button>
             </div>
 
