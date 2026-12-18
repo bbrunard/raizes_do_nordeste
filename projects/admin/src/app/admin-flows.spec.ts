@@ -2,12 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  DEMONSTRATION_LOCATIONS,
   MockAdminOrderService,
   MockAdminSessionService,
   MockLocationService,
+  MockOrderService,
   ORDER_PERSISTENCE,
   ORDER_CHANGE_ORIGIN,
   ORDER_BROADCAST_FACTORY,
+  SAMPLE_PRODUCTS,
 } from '../../../data/src/public-api';
 import { InMemoryOrderPersistence } from '../../../testing/in-memory-order-persistence';
 import { adminPermissionGuard } from './core/admin-role.guard';
@@ -16,6 +19,7 @@ import { CatalogPage } from './features/catalog/catalog-page';
 import { LocationsAdminPage } from './features/locations/locations-admin-page';
 import { OrderReviewPage } from './features/orders/order-review-page';
 import { CancelRefundPage } from './features/refunds/cancel-refund-page';
+import { SubstitutionReviewPage } from './features/substitutions/substitution-review-page';
 import { AccessDeniedPage } from './features/users/access-denied-page';
 
 describe('Admin App — permissões, cancelamentos, catálogo e auditoria', () => {
@@ -138,5 +142,59 @@ describe('Admin App — permissões, cancelamentos, catálogo e auditoria', () =
     expect(auditEl.textContent).toContain('Administração da rede');
     expect(auditEl.textContent).toContain('Catálogo');
     expect(auditEl.textContent).toContain('Unidade');
+  });
+
+  it('permite ao Admin aprovar uma solicitação de substituição enviada pelo cliente', async () => {
+    const session = TestBed.inject(MockAdminSessionService);
+    const adminOrders = TestBed.inject(MockAdminOrderService);
+    const orders = TestBed.inject(MockOrderService);
+    session.setRole('attendant');
+
+    const originalProduct = SAMPLE_PRODUCTS[0];
+    const originalLine = {
+      key: 'customer-substitution-admin-test',
+      product: originalProduct,
+      selectedOptions: [],
+      note: '',
+      quantity: 1,
+      unitPriceInCents: originalProduct.priceInCents ?? 0,
+    };
+    const order = await orders.create(
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      originalLine.unitPriceInCents,
+      [originalLine],
+      DEMONSTRATION_LOCATIONS[0],
+      'pickup',
+    );
+    expect(await orders.simulatePayment(order.id, 'approved')).toBe(true);
+    expect(
+      await orders.requestSubstitution(order.id, {
+        kind: 'replace',
+        originalItemKey: originalLine.key,
+        productId: SAMPLE_PRODUCTS[4].id,
+      }),
+    ).toBe(true);
+
+    const fixture = TestBed.createComponent(SubstitutionReviewPage);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const requestCard = Array.from(el.querySelectorAll('.request-card')).find((card) =>
+      card.textContent?.includes(order.id),
+    ) as HTMLButtonElement;
+    expect(requestCard).toBeTruthy();
+    const approveButton = Array.from(requestCard.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Aprovar solicitação'),
+    ) as HTMLButtonElement;
+    expect(approveButton).toBeTruthy();
+    approveButton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(adminOrders.findById(order.id)?.substitution?.status).toBe('accepted');
+    expect(adminOrders.findById(order.id)?.totalInCents).toBe(SAMPLE_PRODUCTS[4].priceInCents);
+    expect(el.textContent).toContain(`Resposta simulada registrada para ${order.id}`);
   });
 });
