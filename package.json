@@ -5,6 +5,7 @@
     "ng": "ng",
     "start:customer": "ng serve customer",
     "start:admin": "ng serve admin",
+    "start:site": "npm run build:site && npm run preview:dist",
     "build:customer": "ng build customer",
     "build:admin": "ng build admin",
     "build:site": "npm run build:customer && npm run build:admin",
