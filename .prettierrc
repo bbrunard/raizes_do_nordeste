@@ -1,4 +1,5 @@
 {
+  "endOfLine": "crlf",
   "printWidth": 100,
   "singleQuote": true,
   "overrides": [
