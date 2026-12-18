@@ -20,8 +20,7 @@ import { RndAlert, RndButton, RndInput, RndStatusBadge, StatusTone } from '@raiz
         <p class="eyebrow">GESTÃO · CATÁLOGO</p>
         <h1>Produtos e categorias</h1>
         <p class="lead">
-          Consulte itens por unidade, ajuste a disponibilidade local ou cadastre novos produtos da
-          rede.
+          Consulte, cadastre e gerencie os produtos e categorias do catálogo da rede.
         </p>
       </div>
       <rnd-status-badge tone="warning">Demonstração local</rnd-status-badge>
