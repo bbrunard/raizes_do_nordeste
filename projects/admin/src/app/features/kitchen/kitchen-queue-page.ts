@@ -8,6 +8,7 @@ import {
   formatBRL,
 } from '@raizes/data';
 import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+import { AdminNotificationService } from '../../admin-notification.service';
 
 interface KitchenColumn {
   readonly status: 'confirmed' | 'preparing' | 'ready';
@@ -109,6 +110,7 @@ interface KitchenColumn {
 export class KitchenQueuePage {
   protected readonly service = inject(MockAdminOrderService);
   protected readonly session = inject(MockAdminSessionService);
+  private readonly notifications = inject(AdminNotificationService);
   private readonly feedbackText = signal('');
   protected readonly feedback = computed(() => this.feedbackText());
   protected readonly columns: readonly KitchenColumn[] = [
@@ -117,6 +119,14 @@ export class KitchenQueuePage {
     { status: 'ready', title: 'Prontos' },
   ];
   protected readonly format = formatBRL;
+
+  constructor() {
+    if (this.session.can('advance_kitchen')) {
+      void this.notifications.markAsRead(['kitchen']).catch((error: unknown) => {
+        console.error('Falha ao marcar notificações da cozinha como lidas.', error);
+      });
+    }
+  }
 
   protected optionSummary(item: NonNullable<AdminOrder['items']>[number]): string {
     return item.selectedOptions.map((option) => option.optionName).join(', ');

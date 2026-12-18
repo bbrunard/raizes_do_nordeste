@@ -7,6 +7,7 @@ import {
   formatBRL,
 } from '@raizes/data';
 import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+import { AdminNotificationService } from '../../admin-notification.service';
 
 @Component({
   selector: 'rnd-substitution-review-page',
@@ -15,18 +16,17 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
     <div class="page-heading">
       <div>
         <p class="eyebrow">OPERAÇÃO · SUBSTITUIÇÕES</p>
-        <h1>Pedidos com substituição</h1>
+        <h1>Solicitações de alteração</h1>
         <p class="lead">
-          Compare o item sugerido e a diferença de valor antes de registrar a autorização do cliente.
+          Revise as substituições e os adicionais solicitados pelos clientes antes de atualizar o pedido.
         </p>
       </div>
       <rnd-status-badge tone="warning">Dados de demonstração</rnd-status-badge>
     </div>
 
     <rnd-alert tone="warning" class="admin-notice">
-      <strong>Fluxo demonstrativo.</strong> Substituição mais cara exige autorização expressa (com
-      cobrança complementar simulada). Substituição mais barata encaminha a diferença para estorno
-      parcial.
+      <strong>Fluxo demonstrativo.</strong> O pedido só muda após a aprovação da equipe. Acréscimos
+      são cobrados à parte; reduções aprovadas geram solicitação de estorno parcial.
     </rnd-alert>
 
     @if (feedback()) {
@@ -46,6 +46,17 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
                   statusLabel(request.status)
                 }}</rnd-status-badge>
               </header>
+              @if (request.kind) {
+                <p class="request-kind">
+                  {{
+                    request.kind === 'replace'
+                      ? 'Troca de produto solicitada pelo cliente'
+                      : request.kind === 'add_modifiers'
+                        ? 'Adicionais solicitados pelo cliente'
+                        : 'Produto extra solicitado pelo cliente'
+                  }}
+                </p>
+              }
               <p class="reason">{{ request.reason }}</p>
               <div class="comparison">
                 <div>
@@ -60,46 +71,51 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
                 class="price-difference"
                 [class.price-difference--increase]="request.priceDifferenceInCents > 0"
               >
-                <span>Diferença demonstrativa</span>
+                <span>Diferença por unidade</span>
                 <strong>{{ differenceLabel(request.priceDifferenceInCents) }}</strong>
               </div>
+              @if (request.originalQuantity; as quantity) {
+                <p class="request-total-difference">
+                  Diferença total ({{ quantity }} unidade(s)):
+                  <strong>{{ differenceLabel(request.priceDifferenceInCents * quantity) }}</strong>
+                </p>
+              }
+              @if (request.selectedOptions?.length) {
+                <p class="requested-options">
+                  Adicionais: {{ selectedOptionsLabel(request.selectedOptions ?? []) }}
+                </p>
+              }
               @if (request.status === 'pending') {
                 <p class="authorization-note">
-                  {{
-                    request.priceDifferenceInCents > 0
-                      ? 'Registre aceite somente após autorização expressa do cliente para cobrança complementar simulada.'
-                      : 'Registre a decisão do cliente. Se menor valor, a diferença seguirá para estorno parcial.'
-                  }}
+                  {{ order.origin === 'customer' ? 'Aguardando decisão do Admin.' : 'Cenário demonstrativo.' }}
+                  Ao recusar, os valores e itens originais permanecem.
                 </p>
                 <div class="decision-actions">
                   <rnd-button
                     [disabled]="!session.can('manage_substitutions')"
                     (click)="resolve(order, 'accepted')"
                   >
-                    {{
-                      request.priceDifferenceInCents > 0
-                        ? 'Simular autorização + acréscimo'
-                        : 'Simular autorização recebida'
-                    }}
+                    Aprovar solicitação
                   </rnd-button>
-
                   <rnd-button
                     variant="secondary"
                     [disabled]="!session.can('manage_substitutions')"
                     (click)="resolve(order, 'declined')"
                   >
-                    Simular recusa do cliente
+                    Recusar solicitação
                   </rnd-button>
                 </div>
               } @else {
                 <p class="resolved-note">
                   {{
                     request.status === 'declined'
-                      ? 'Item indisponível removido do total. Se houve pagamento aprovado, uma solicitação de estorno demonstrativo foi aberta.'
+                      ? order.origin === 'customer'
+                        ? 'Solicitação recusada; o pedido e os valores originais foram mantidos.'
+                        : 'Cenário demonstrativo recusado; item indisponível removido e estorno solicitado, se aplicável.'
                       : request.priceDifferenceInCents < 0
-                        ? 'Substituição de menor valor aceita; diferença encaminhada para estorno parcial.'
+                        ? 'Solicitação aprovada; diferença encaminhada para estorno parcial.'
                         : request.complementaryChargeSimulated
-                          ? 'Substituição aceita com cobrança complementar simulada na demonstração.'
+                          ? 'Solicitação aprovada; cobrança complementar simulada.'
                           : 'Resposta demonstrativa registrada: ' +
                             statusLabel(request.status).toLocaleLowerCase('pt-BR') +
                             '.'
@@ -112,8 +128,8 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
       </div>
     } @else {
       <section class="empty-state">
-        <h2>Nenhuma substituição pendente</h2>
-        <p>Solicitações do catálogo aparecerão aqui.</p>
+        <h2>Nenhuma solicitação de alteração</h2>
+        <p>Trocas, adicionais e produtos extras enviados pelos clientes aparecerão aqui.</p>
       </section>
     }
   `,
@@ -122,8 +138,17 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
 export class SubstitutionReviewPage {
   protected readonly service = inject(MockAdminOrderService);
   protected readonly session = inject(MockAdminSessionService);
+  private readonly notifications = inject(AdminNotificationService);
   protected readonly feedback = signal('');
   protected readonly format = formatBRL;
+
+  constructor() {
+    if (this.session.can('manage_substitutions')) {
+      void this.notifications.markAsRead(['substitutions']).catch((error: unknown) => {
+        console.error('Falha ao marcar notificações de substituições como lidas.', error);
+      });
+    }
+  }
 
   protected differenceLabel(value: number): string {
     if (value > 0) return `+ ${this.format(value)}`;
@@ -131,11 +156,15 @@ export class SubstitutionReviewPage {
     return 'Sem diferença';
   }
 
+  protected selectedOptionsLabel(options: readonly { readonly optionName: string }[]): string {
+    return options.map((option) => option.optionName).join(', ');
+  }
+
   protected statusLabel(status: SubstitutionStatus): string {
     return {
-      pending: 'Aguardando resposta',
-      accepted: 'Aceita · demonstração',
-      declined: 'Recusada · demonstração',
+      pending: 'Aguardando análise',
+      accepted: 'Aprovada pelo Admin',
+      declined: 'Recusada pelo Admin',
     }[status];
   }
 
@@ -155,10 +184,10 @@ export class SubstitutionReviewPage {
           this.session.actorName(),
         )
           ? `Resposta simulada registrada para ${order.id}.`
-          : 'Esta solicitação já recebeu resposta ou o papel não tem permissão.',
+          : 'Este cenário já recebeu resposta ou o papel não tem permissão.',
       );
     } catch {
-      this.feedback.set('Não foi possível salvar a substituição. Tente novamente.');
+      this.feedback.set('Não foi possível salvar a decisão demonstrativa. Tente novamente.');
     }
   }
 }

@@ -7,6 +7,7 @@ import {
   formatBRL,
 } from '@raizes/data';
 import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
+import { AdminNotificationService } from '../../admin-notification.service';
 
 @Component({
   selector: 'rnd-order-review-page',
@@ -190,11 +191,22 @@ import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
 export class OrderReviewPage {
   protected readonly service = inject(MockAdminOrderService);
   protected readonly session = inject(MockAdminSessionService);
+  private readonly notifications = inject(AdminNotificationService);
   protected readonly feedback = signal('');
   protected readonly format = formatBRL;
   protected readonly readyForPickup = computed(() =>
     this.service.kitchenQueue().filter((order) => order.status === 'ready'),
   );
+
+  constructor() {
+    if (this.session.can('view_orders')) {
+      void this.notifications
+        .markAsRead(['order_review', 'payment_verification'])
+        .catch((error: unknown) => {
+          console.error('Falha ao marcar notificações de pedidos como lidas.', error);
+        });
+    }
+  }
 
   protected async confirmPickup(order: AdminOrder): Promise<void> {
     try {

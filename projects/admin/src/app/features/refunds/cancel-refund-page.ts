@@ -7,6 +7,7 @@ import {
   formatBRL,
 } from '@raizes/data';
 import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
+import { AdminNotificationService } from '../../admin-notification.service';
 
 @Component({
   selector: 'rnd-cancel-refund-page',
@@ -186,6 +187,10 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
                   <strong>{{ format(order.refundAmountInCents ?? 0) }}</strong>
                 </div>
                 <div>
+                  <span>Valor pendente solicitado</span>
+                  <strong>{{ format(order.refundRequestedAmountInCents ?? 0) }}</strong>
+                </div>
+                <div>
                   <span>Saldo restante</span>
                   <strong>
                     {{
@@ -209,6 +214,15 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
               }
               @if (order.refundStatus === 'processing') {
                 <div class="refund-actions">
+                  @if (order.refundRequestedAmountInCents) {
+                    <rnd-button
+                      size="compact"
+                      [disabled]="!session.can('manage_refunds')"
+                      (click)="completeRefund(order, requestedRefundTotal(order))"
+                    >
+                      Simular estorno do valor solicitado
+                    </rnd-button>
+                  }
                   <rnd-button
                     size="compact"
                     [disabled]="!session.can('manage_refunds')"
@@ -239,9 +253,18 @@ import { RndAlert, RndButton, RndStatusBadge, StatusTone } from '@raizes/ui';
 export class CancelRefundPage {
   protected readonly service = inject(MockAdminOrderService);
   protected readonly session = inject(MockAdminSessionService);
+  private readonly notifications = inject(AdminNotificationService);
   protected readonly pendingCancellation = signal('');
   protected readonly feedback = signal('');
   protected readonly format = formatBRL;
+
+  constructor() {
+    if (this.session.can('manage_refunds')) {
+      void this.notifications.markAsRead(['refunds']).catch((error: unknown) => {
+        console.error('Falha ao marcar notificações de estornos como lidas.', error);
+      });
+    }
+  }
 
   protected readonly awaitingReviewOrders = computed(() =>
     this.service.orders().filter((order) => order.status === 'awaiting_review'),
@@ -352,5 +375,11 @@ export class CancelRefundPage {
     const alreadyRefunded = order.refundAmountInCents ?? 0;
     const remaining = (order.paymentAmountInCents ?? order.totalInCents) - alreadyRefunded;
     return alreadyRefunded + Math.max(1, Math.floor(remaining / 2));
+  }
+
+  protected requestedRefundTotal(order: AdminOrder): number {
+    const alreadyRefunded = order.refundAmountInCents ?? 0;
+    const paidAmount = order.paymentAmountInCents ?? order.totalInCents;
+    return Math.min(paidAmount, alreadyRefunded + (order.refundRequestedAmountInCents ?? 0));
   }
 }
