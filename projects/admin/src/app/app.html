@@ -6,51 +6,47 @@
       <span><strong>Raízes</strong><small>PAINEL ADMINISTRATIVO</small></span>
     </a>
     <nav>
-      @for (section of sections; track section.heading) {
+      @for (section of visibleSections(); track section.heading) {
       <div class="nav-section">
         <h2>{{ section.heading }}</h2>
         @for (item of section.items; track item.path) {
-        @if (session.can(item.permission)) {
-        <a [routerLink]="item.path" [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-          routerLinkActive="is-active" ariaCurrentWhenActive="page">
+          <a
+            [routerLink]="item.path"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            routerLinkActive="is-active"
+            ariaCurrentWhenActive="page"
+          >
             @switch (item.icon) {
-            @case ('overview') {
-            <svg lucideLayoutDashboard class="nav-icon" size="18" aria-hidden="true"></svg>
+              @case ('overview') {
+                <svg lucideLayoutDashboard class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('catalog') {
+                <svg lucidePackage class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('locations') {
+                <svg lucideMapPin class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('kitchen') {
+                <svg lucideChefHat class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('orders') {
+                <svg lucideClipboardCheck class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('refunds') {
+                <svg lucideRotateCcw class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('substitutions') {
+                <svg lucideArrowLeftRight class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('users') {
+                <svg lucideShield class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
+              @case ('audit') {
+                <svg lucideFileText class="nav-icon" size="18" aria-hidden="true"></svg>
+              }
             }
-          @case ('catalog') {
-          <svg lucidePackage class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          @case ('locations') {
-          <svg lucideMapPin class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          @case ('kitchen') {
-          <svg lucideChefHat class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          @case ('orders') {
-          <svg lucideClipboardCheck class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          @case ('refunds') {
-          <svg lucideRotateCcw class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          @case ('substitutions') {
-          <svg lucideArrowLeftRight class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          @case ('users') {
-          <svg lucideShield class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          @case ('audit') {
-          <svg lucideFileText class="nav-icon" size="18" aria-hidden="true"></svg>
-          }
-          }
-          <span>{{ item.label }}</span>
-        </a>
-        } @else {
-        <a class="nav-item-locked" [routerLink]="item.path"
-          [attr.aria-label]="item.label + ' (restrito ao papel ativo)'">
-          <svg lucideLock class="nav-icon" size="16" aria-hidden="true"></svg>
-          <span>{{ item.label }}</span>
-        </a>
-        }
+            <span>{{ item.label }}</span>
+          </a>
         }
       </div>
       }
@@ -68,15 +64,14 @@
       <span>Raízes do Nordeste <span aria-hidden="true">/</span> Administração</span>
       <div class="topbar__controls">
         <label class="role-switcher">
-          <span>Papel simulado (demo):</span>
+          <span>Seleção do cargo:</span>
           <select name="activeRole" [ngModel]="session.currentRole()" (ngModelChange)="changeRole($event)"
-            aria-label="Selecionar papel administrativo simulado">
+            aria-label="Selecionar papel administrativo">
             @for (profile of session.roleProfiles; track profile.role) {
             <option [value]="profile.role">{{ profile.label }}</option>
             }
           </select>
         </label>
-        <span class="topbar__environment">SIMULAÇÃO FRONT-END</span>
       </div>
     </header>
     <main id="admin-main" class="admin-main"><router-outlet /></main>

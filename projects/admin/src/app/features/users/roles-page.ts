@@ -112,6 +112,7 @@ export class RolesPage {
     { action: 'Gerir unidades da rede', scope: 'Ativar/pausar/criar unidades', permission: 'manage_locations' },
     { action: 'Gerenciar usuários e permissões', scope: 'Acesso administrativo global', permission: 'manage_users' },
     { action: 'Consultar auditoria', scope: 'Histórico detalhado de ações', permission: 'view_audit' },
+    { action: 'Consultar receita demonstrativa', scope: 'Visualização dos valores de pedidos com pagamento aprovado', permission: 'view_revenue', },
   ];
 
   protected isAllowed(role: AdminRole, permission: AdminPermission): boolean {

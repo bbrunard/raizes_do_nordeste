@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
@@ -7,7 +7,6 @@ import {
   LucideClipboardCheck,
   LucideFileText,
   LucideLayoutDashboard,
-  LucideLock,
   LucideMapPin,
   LucidePackage,
   LucideRotateCcw,
@@ -38,7 +37,6 @@ interface NavItem {
     LucideArrowLeftRight,
     LucideShield,
     LucideFileText,
-    LucideLock,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -46,6 +44,17 @@ interface NavItem {
 export class App {
   protected readonly session = inject(MockAdminSessionService);
   private readonly router = inject(Router);
+
+  protected readonly visibleSections = computed(() =>
+  this.sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) =>
+        this.session.can(item.permission),
+      ),
+    }))
+    .filter((section) => section.items.length > 0),
+  );
 
   protected readonly sections: readonly { heading: string; items: readonly NavItem[] }[] = [
     {

@@ -22,7 +22,7 @@ export const ADMIN_ROLE_PROFILES: readonly AdminRoleProfile[] = [
     label: 'Cozinha',
     code: 'CZ',
     actorName: 'Marcos (Cozinha · demo)',
-    description: 'Fila de preparo dos pedidos já conferidos.',
+    description: 'Fila de preparo dos pedidos e controle da disponibilidade de produtos por unidade.',
   },
   {
     role: 'manager',
@@ -33,16 +33,28 @@ export const ADMIN_ROLE_PROFILES: readonly AdminRoleProfile[] = [
   },
   {
     role: 'network_admin',
-    label: 'Administração da rede',
+    label: 'Administração',
     code: 'RE',
     actorName: 'Roberto (Admin da rede · demo)',
-    description: 'Gestão global de unidades, catálogo, relatórios, auditoria e permissões.',
+    description: 'Gestão total de unidades, catálogo, relatórios, auditoria e permissões.',
   },
 ];
 
 export const ROLE_PERMISSION_MAP: Readonly<Record<AdminRole, readonly AdminPermission[]>> = {
-  attendant: ['view_overview', 'view_orders', 'confirm_order', 'confirm_pickup', 'manage_substitutions'],
-  kitchen: ['view_overview', 'advance_kitchen'],
+  attendant: [
+    'view_overview',
+    'view_orders',
+    'confirm_order',
+    'confirm_pickup',
+    'manage_substitutions',
+  ],
+
+  kitchen: [
+    'view_overview',
+    'advance_kitchen',
+    'manage_catalog',
+  ],
+
   manager: [
     'view_overview',
     'view_orders',
@@ -51,9 +63,11 @@ export const ROLE_PERMISSION_MAP: Readonly<Record<AdminRole, readonly AdminPermi
     'manage_substitutions',
     'cancel_order',
     'manage_refunds',
+    'view_revenue',
     'manage_catalog',
     'view_audit',
   ],
+
   network_admin: [
     'view_overview',
     'view_orders',
@@ -62,6 +76,7 @@ export const ROLE_PERMISSION_MAP: Readonly<Record<AdminRole, readonly AdminPermi
     'manage_substitutions',
     'cancel_order',
     'manage_refunds',
+    'view_revenue',
     'manage_catalog',
     'manage_locations',
     'manage_users',
