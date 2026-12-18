@@ -4,6 +4,7 @@ export type OrderChangeOrigin = 'customer' | 'admin';
 
 export type OrderChangeEventType =
   | 'order.created'
+  | 'notification.updated'
   | 'payment.updated'
   | 'order.confirmed'
   | 'order.preparation_started'
@@ -46,6 +47,7 @@ export const ORDER_BROADCAST_FACTORY = new InjectionToken<OrderBroadcastFactory>
 const CHANNEL_NAME = 'raizes-do-nordeste:order-changes:v1';
 const EVENT_TYPES = new Set<OrderChangeEventType>([
   'order.created',
+  'notification.updated',
   'payment.updated',
   'order.confirmed',
   'order.preparation_started',
@@ -100,6 +102,10 @@ export class OrderChangeChannel implements OnDestroy {
       } satisfies OrderChangeMessage);
     } catch {
     }
+  }
+
+  publishNotificationUpdate(): void {
+    this.publish('notification.updated', 'admin_notifications');
   }
 
   ngOnDestroy(): void {
