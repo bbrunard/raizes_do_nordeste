@@ -3,6 +3,7 @@ import { provideRouter, Router, UrlTree } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  DEMONSTRATION_LOCATIONS,
   MockCartService,
   MockCatalogService,
   MockCustomerAuthService,
@@ -111,6 +112,59 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
     auth.logout();
     fixture.detectChanges();
     expect(el.querySelector('.order-summary')).toBeNull();
+  });
+
+  it('permite ao cliente solicitar uma troca pelo acompanhamento e aguarda o Admin', async () => {
+    const orders = TestBed.inject(MockOrderService);
+    const product = SAMPLE_PRODUCTS[0];
+    const line = {
+      key: 'substitution-ui-line',
+      product,
+      selectedOptions: [],
+      note: '',
+      quantity: 1,
+      unitPriceInCents: product.priceInCents ?? 0,
+    };
+    const order = await orders.create(
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      line.unitPriceInCents,
+      [line],
+      DEMONSTRATION_LOCATIONS[0],
+      'pickup',
+    );
+    expect(await orders.simulatePayment(order.id, 'approved')).toBe(true);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(`/pedidos/${order.id}`, OrderTrackingPage);
+    const page = harness.routeNativeElement as HTMLElement;
+    const form = page.querySelector('.substitution-form') as HTMLElement;
+    expect(form).toBeTruthy();
+
+    const selects = form.querySelectorAll('select');
+    selects[1].value = line.key;
+    selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+    harness.fixture.detectChanges();
+
+    const productSelect = form.querySelectorAll('select')[2] as HTMLSelectElement;
+    productSelect.value = SAMPLE_PRODUCTS[4].id;
+    productSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    harness.fixture.detectChanges();
+
+    const submit = Array.from(form.querySelectorAll('rnd-button button')).find((button) =>
+      button.textContent?.includes('Enviar para análise do Admin'),
+    ) as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await harness.fixture.whenStable();
+    harness.fixture.detectChanges();
+
+    expect(orders.findById(order.id)?.substitution?.status).toBe('pending');
+    expect(orders.findById(order.id)?.totalInCents).toBe(line.unitPriceInCents);
+    expect(page.textContent).toContain('Aguardando análise e decisão da equipe administrativa');
+    expect(page.textContent).not.toContain('Aceitar substituição');
   });
 
   it('exige login antes de adicionar produto e libera após autenticar', async () => {

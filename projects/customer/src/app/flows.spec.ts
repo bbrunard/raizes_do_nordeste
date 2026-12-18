@@ -172,7 +172,197 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     expect(updatedCheaper.refundStatus).toBe('requested');
   });
 
-  it('cenário 9: substituição recusada remove item indisponível, solicita estorno e cancela se ficar sem itens', async () => {
+  it('cliente solicita troca e o Admin aprova com diferença por quantidade, frete e desconto', async () => {
+    const orders = TestBed.inject(MockOrderService);
+    const admin = TestBed.inject(MockAdminOrderService);
+    const catalog = TestBed.inject(MockCatalogService);
+    const location = DEMONSTRATION_LOCATIONS[0];
+    const originalLine = { ...sampleCartLine(0), quantity: 2 };
+    const address = { street: 'Rua Demo', number: '10', neighborhood: 'Centro' };
+    const fee = location.deliveryFeeInCents;
+    const originalTotal = originalLine.unitPriceInCents * 2 + fee - 500;
+
+    const cheaperOrder = await orders.create(
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      originalTotal,
+      [originalLine],
+      location,
+      'delivery',
+      address,
+      { discountInCents: 500 },
+    );
+    expect(await orders.simulatePayment(cheaperOrder.id, 'approved')).toBe(true);
+    const cheaperProduct = catalog.resolveForLocation(SAMPLE_PRODUCTS[4], location.id);
+    expect(
+      await orders.requestSubstitution(cheaperOrder.id, {
+        kind: 'replace',
+        originalItemKey: originalLine.key,
+        productId: cheaperProduct.id,
+      }),
+    ).toBe(true);
+    expect(orders.findById(cheaperOrder.id)?.substitution?.priceDifferenceInCents).toBe(-200);
+    expect(await admin.recordSubstitutionDecision(cheaperOrder.id, 'accepted', 'attendant')).toBe(true);
+
+    const cheaperResult = orders.findById(cheaperOrder.id);
+    expect(cheaperResult?.subtotalInCents).toBe(3200);
+    expect(cheaperResult?.deliveryFeeInCents).toBe(fee);
+    expect(cheaperResult?.discountInCents).toBe(500);
+    expect(cheaperResult?.totalInCents).toBe(originalTotal - 400);
+    expect(cheaperResult?.paymentAmountInCents).toBe(originalTotal);
+    expect(cheaperResult?.refundStatus).toBe('requested');
+    expect(cheaperResult?.refundRequestedAmountInCents).toBe(400);
+    expect(await admin.beginRefund(cheaperOrder.id, 'manager')).toBe(true);
+    expect(await admin.completeRefund(cheaperOrder.id, 400, 'manager')).toBe(true);
+    expect(orders.findById(cheaperOrder.id)?.refundRequestedAmountInCents).toBe(0);
+
+    const pricierOriginalLine = { ...sampleCartLine(5), quantity: 2 };
+    const pricierOriginalTotal = pricierOriginalLine.unitPriceInCents * 2 + fee - 500;
+    const pricierOrder = await orders.create(
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      pricierOriginalTotal,
+      [pricierOriginalLine],
+      location,
+      'delivery',
+      address,
+      { discountInCents: 500 },
+    );
+    expect(await orders.simulatePayment(pricierOrder.id, 'approved')).toBe(true);
+    const pricierProduct = catalog.resolveForLocation(SAMPLE_PRODUCTS[3], location.id);
+    expect(
+      await orders.requestSubstitution(pricierOrder.id, {
+        kind: 'replace',
+        originalItemKey: pricierOriginalLine.key,
+        productId: pricierProduct.id,
+      }),
+    ).toBe(true);
+    expect(orders.findById(pricierOrder.id)?.substitution?.priceDifferenceInCents).toBe(600);
+    expect(await admin.recordSubstitutionDecision(pricierOrder.id, 'accepted', 'attendant')).toBe(true);
+
+    const pricierResult = orders.findById(pricierOrder.id);
+    expect(pricierResult?.subtotalInCents).toBe(2400);
+    expect(pricierResult?.totalInCents).toBe(pricierOriginalTotal + 1200);
+    expect(pricierResult?.paymentAmountInCents).toBe(pricierOriginalTotal + 1200);
+    expect(pricierResult?.substitution?.complementaryChargeSimulated).toBe(true);
+    expect(pricierResult?.substitution?.complementaryChargeAmountInCents).toBe(1200);
+  });
+
+  it('cliente solicita adicionais e produto extra; Admin aprova valores ou recusa sem alterar o pedido', async () => {
+    const orders = TestBed.inject(MockOrderService);
+    const admin = TestBed.inject(MockAdminOrderService);
+    const location = DEMONSTRATION_LOCATIONS[0];
+    const cuscuz = SAMPLE_PRODUCTS[1];
+    const requiredGroup = cuscuz.modifierGroups?.find((group) => group.required);
+    const requiredOption = requiredGroup?.options[0];
+    const unitPriceInCents =
+      (cuscuz.priceInCents ?? 0) + (requiredOption?.additionalPriceInCents ?? 0);
+    const cuscuzLine: CartLine = {
+      key: 'customer-add-modifiers-line',
+      product: cuscuz,
+      selectedOptions: requiredGroup && requiredOption
+        ? [{
+            groupId: requiredGroup.id,
+            groupName: requiredGroup.name,
+            optionId: requiredOption.id,
+            optionName: requiredOption.name,
+            additionalPriceInCents: requiredOption.additionalPriceInCents,
+          }]
+        : [],
+      note: '',
+      quantity: 2,
+      unitPriceInCents,
+    };
+    const addOnTotal = unitPriceInCents * cuscuzLine.quantity;
+    const addOnOrder = await orders.create(
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      addOnTotal,
+      [cuscuzLine],
+      location,
+      'pickup',
+    );
+    expect(await orders.simulatePayment(addOnOrder.id, 'approved')).toBe(true);
+    expect(
+      await orders.requestSubstitution(addOnOrder.id, {
+        kind: 'add_modifiers',
+        originalItemKey: cuscuzLine.key,
+        selectedOptionIds: ['cassava', 'banana'],
+        reason: 'Adicionar acompanhamentos',
+      }),
+    ).toBe(true);
+    expect(orders.findById(addOnOrder.id)?.substitution?.priceDifferenceInCents).toBe(550);
+    expect(
+      await admin.recordSubstitutionDecision(addOnOrder.id, 'accepted', 'attendant'),
+    ).toBe(true);
+    const updatedAddOnOrder = orders.findById(addOnOrder.id);
+    expect(updatedAddOnOrder?.items?.[0].selectedOptions).toHaveLength(3);
+    expect(updatedAddOnOrder?.totalInCents).toBe(addOnTotal + 1100);
+    expect(updatedAddOnOrder?.substitution?.complementaryChargeAmountInCents).toBe(1100);
+
+    const baseLine = sampleCartLine(0);
+    const addProductOrder = await orders.create(
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      baseLine.unitPriceInCents,
+      [baseLine],
+      location,
+      'pickup',
+    );
+    expect(await orders.simulatePayment(addProductOrder.id, 'approved')).toBe(true);
+    expect(
+      await orders.requestSubstitution(addProductOrder.id, {
+        kind: 'add_product',
+        productId: SAMPLE_PRODUCTS[5].id,
+        quantity: 2,
+      }),
+    ).toBe(true);
+    expect(
+      await admin.recordSubstitutionDecision(addProductOrder.id, 'accepted', 'attendant'),
+    ).toBe(true);
+    expect(orders.findById(addProductOrder.id)?.items).toHaveLength(2);
+    expect(orders.findById(addProductOrder.id)?.totalInCents).toBe(
+      baseLine.unitPriceInCents + (SAMPLE_PRODUCTS[5].priceInCents ?? 0) * 2,
+    );
+
+    const rejectedLine = sampleCartLine(0);
+    const rejectedOrder = await orders.create(
+      'Cliente demo',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      rejectedLine.unitPriceInCents,
+      [rejectedLine],
+      location,
+      'pickup',
+    );
+    expect(await orders.simulatePayment(rejectedOrder.id, 'approved')).toBe(true);
+    expect(
+      await orders.requestSubstitution(rejectedOrder.id, {
+        kind: 'replace',
+        originalItemKey: rejectedLine.key,
+        productId: SAMPLE_PRODUCTS[4].id,
+      }),
+    ).toBe(true);
+    expect(
+      await admin.recordSubstitutionDecision(rejectedOrder.id, 'declined', 'attendant'),
+    ).toBe(true);
+    const declined = orders.findById(rejectedOrder.id);
+    expect(declined?.substitution?.status).toBe('declined');
+    expect(declined?.items?.[0].product.id).toBe(rejectedLine.product.id);
+    expect(declined?.totalInCents).toBe(rejectedLine.unitPriceInCents);
+    expect(declined?.refundStatus).toBe('none');
+  });
+
+  it('cenário 9: substituição demonstrativa recusada remove item indisponível, solicita estorno e cancela se ficar sem itens', async () => {
     const service = TestBed.inject(MockAdminOrderService);
     const original = service.findById('RN-DEMO-203') as AdminOrder;
     const oldTotal = original.totalInCents;

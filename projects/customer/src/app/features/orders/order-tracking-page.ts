@@ -5,9 +5,17 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   CartLine,
   MockOrderService,
+  MockCatalogService,
   OrderFeedback,
+  OrderSummary,
   OrderStatus,
   PaymentStatus,
+  Product,
+  ProductModifierGroup,
+  ProductModifierOption,
+  SelectedProductOption,
+  SubstitutionKind,
+  SubstitutionStatus,
   formatBRL,
 } from '@raizes/data';
 import { RndAlert, RndButton, RndInput, RndStatusBadge, StatusTone } from '@raizes/ui';
@@ -60,8 +68,8 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
       </div>
 
       <rnd-alert class="demo-notice" tone="warning">
-        <strong>Pedido local de demonstração.</strong> Ele não foi enviado à unidade. A fila do
-        Admin é independente e não sincroniza automaticamente com o Customer.
+        <strong>Pedido de demonstração.</strong> Com pagamento aprovado, ele fica disponível para
+        conferência no Admin quando os dois aplicativos estão abertos na mesma origem do navegador.
       </rnd-alert>
 
       @if (actionFeedback()) {
@@ -136,7 +144,160 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
             }
           </ol>
         }
+        @if (current.paymentStatus === 'approved' && current.substitution; as substitution) {
+          <section class="substitution-offer" aria-labelledby="substitution-title">
+            <div class="substitution-offer__heading">
+              <h3 id="substitution-title">Sua solicitação de alteração</h3>
+              <rnd-status-badge [tone]="substitutionTone(substitution.status)">
+                {{ substitutionLabel(substitution.status) }}
+              </rnd-status-badge>
+            </div>
+            <p>{{ substitution.reason }}</p>
+            <div class="substitution-comparison">
+              <span>{{ substitution.originalProductName }}</span>
+              <span aria-hidden="true">{{ substitution.kind === 'add_product' || substitution.kind === 'add_modifiers' ? '+' : '→' }}</span>
+              <strong>{{ substitution.suggestedProductName }}</strong>
+            </div>
+            @if (substitution.selectedOptions?.length) {
+              <p>Adicionais selecionados: {{ selectedOptionsLabel(substitution.selectedOptions ?? []) }}</p>
+            }
+            <p class="substitution-price">
+              Valor da alteração:
+              <strong>{{ differenceLabel(substitutionTotalDifference(substitution)) }}</strong>
+              @if (substitutionTotalDifference(substitution) > 0) {
+                · acréscimo cobrado após aprovação do Admin
+              } @else if (substitutionTotalDifference(substitution) < 0) {
+                · diferença a estornar após aprovação do Admin
+              }
+            </p>
+            @if (substitution.status === 'pending') {
+              <p>Aguardando análise e decisão da equipe administrativa. O pedido ainda não foi alterado.</p>
+            } @else if (substitution.status === 'declined' && substitution.kind) {
+              <p class="substitution-result">Solicitação recusada pelo Admin. Os itens e valores originais do pedido foram mantidos.</p>
+            } @else if (substitution.status === 'accepted' && substitution.kind) {
+              <p class="substitution-result">
+                Solicitação aprovada pelo Admin.
+              </p>
+            }
+          </section>
+        }
       </section>
+
+      @if (canRequestSubstitution(current)) {
+        <section class="order-details substitution-form" aria-labelledby="substitution-form-title">
+          <h2 id="substitution-form-title">Solicitar alteração no pedido</h2>
+          <p>Após enviar, a equipe Admin analisará e poderá aceitar ou recusar a solicitação.</p>
+          <label>
+            O que deseja alterar?
+            <select class="select" [value]="proposalKind()" (change)="selectProposalKind($event)">
+              <option value="replace">Trocar um produto</option>
+              <option value="add_modifiers">Adicionar adicionais a um produto</option>
+              <option value="add_product">Adicionar outro produto ao pedido</option>
+            </select>
+          </label>
+
+          @if (proposalKind() !== 'add_product') {
+            <label>
+              Produto do pedido
+              <select class="select" [value]="proposalItemKey()" (change)="selectProposalItem($event)">
+                <option value="">Selecione um produto</option>
+                @for (item of current.items ?? []; track item.key) {
+                  <option [value]="item.key">{{ item.quantity }} × {{ item.product.name }}</option>
+                }
+              </select>
+            </label>
+          }
+
+          @if (proposalKind() !== 'add_modifiers') {
+            <label>
+              {{ proposalKind() === 'replace' ? 'Produto substituto' : 'Produto adicional' }}
+              <select class="select" [value]="proposalProductId()" (change)="selectProposalProduct($event)">
+                <option value="">Selecione um produto</option>
+                @for (product of availableProposalProducts(current); track product.id) {
+                  <option [value]="product.id">
+                    {{ product.name }} · {{ format(product.priceInCents ?? 0) }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+
+          @if (proposalKind() === 'add_product') {
+            <label>
+              Quantidade
+              <input
+                class="select"
+                type="number"
+                min="1"
+                max="99"
+                [value]="proposalQuantity()"
+                (input)="setProposalQuantity($event)"
+              />
+            </label>
+          }
+
+          @if (proposalProduct(); as product) {
+            @for (group of proposalModifierGroups(product); track group.id) {
+              @if (proposalKind() !== 'add_modifiers' || !group.required) {
+                <fieldset>
+                  <legend>
+                    {{ group.name }}
+                    @if (group.required) { (obrigatório) }
+                    @if (group.maxSelections) { · máximo {{ group.maxSelections }} }
+                  </legend>
+                  @for (option of group.options; track option.id) {
+                    @if (!isExistingOption(option.id)) {
+                      <label class="modifier-choice">
+                        <input
+                          [type]="group.selection === 'single' ? 'radio' : 'checkbox'"
+                          [name]="'proposal-' + group.id"
+                          [checked]="isProposalOptionSelected(option.id)"
+                          (change)="toggleProposalOption(group, option, $event)"
+                        />
+                        <span>{{ option.name }}</span>
+                        <strong>{{ differenceLabel(option.additionalPriceInCents) }}</strong>
+                      </label>
+                    }
+                  }
+                </fieldset>
+              }
+            }
+          }
+
+          @if (proposalItem(); as item) {
+            @if (proposalKind() === 'add_modifiers') {
+              <p>Produto: {{ item.product.name }} · quantidade: {{ item.quantity }}</p>
+            }
+          }
+          @if (proposalPricePreview(); as preview) {
+            <p class="substitution-price">
+              Diferença estimada:
+              <strong>{{ differenceLabel(preview.total) }}</strong>
+              @if (preview.total > 0) {
+                · acréscimo cobrado após aprovação do Admin
+              } @else if (preview.total < 0) {
+                · diferença a estornar após aprovação do Admin
+              }
+            </p>
+          }
+          <label>
+            Observação (opcional)
+            <textarea
+              class="proposal-note"
+              rows="2"
+              maxlength="240"
+              [value]="proposalReason()"
+              (input)="setProposalReason($event)"
+            ></textarea>
+          </label>
+          <rnd-button
+            [disabled]="!canSubmitSubstitution(current) || substitutionActionInProgress()"
+            (click)="submitSubstitutionRequest(current)"
+          >
+            Enviar para análise do Admin
+          </rnd-button>
+        </section>
+      }
 
       <section class="order-details" aria-labelledby="details-title">
         <h2 id="details-title">Resumo</h2>
@@ -180,6 +341,20 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
             <span>Taxa demonstrativa de entrega</span>
             <strong>{{ format(current.storeLocation.deliveryFeeInCents) }}</strong>
           </div>
+        }
+        @if (current.refundRequestedAmountInCents && current.refundRequestedAmountInCents > 0) {
+          <div class="detail-line detail-line--discount">
+            <span>Estorno parcial solicitado</span>
+            <strong>{{ format(current.refundRequestedAmountInCents) }}</strong>
+          </div>
+        }
+        @if (current.substitution?.complementaryChargeAmountInCents; as chargeAmount) {
+          @if (chargeAmount > 0) {
+            <div class="detail-line">
+              <span>Acréscimo complementar simulado</span>
+              <strong>{{ format(chargeAmount) }}</strong>
+            </div>
+          }
         }
         <div class="detail-total">
           <span>Total demonstrativo</span><strong>{{ format(current.totalInCents) }}</strong>
@@ -308,6 +483,7 @@ export class OrderTrackingPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly orderService = inject(MockOrderService);
+  private readonly catalog = inject(MockCatalogService);
   private readonly routeParams = toSignal(this.route.paramMap, {
     initialValue: this.route.snapshot.paramMap,
   });
@@ -322,13 +498,244 @@ export class OrderTrackingPage {
   protected readonly feedbackKind = signal<OrderFeedback['kind']>('evaluation');
   protected readonly feedbackRating = signal<OrderFeedback['rating']>(5);
   protected readonly feedbackComment = signal('');
+  protected readonly substitutionActionInProgress = signal(false);
+  protected readonly proposalKind = signal<SubstitutionKind>('replace');
+  protected readonly proposalItemKey = signal('');
+  protected readonly proposalProductId = signal('');
+  protected readonly proposalOptionIds = signal<readonly string[]>([]);
+  protected readonly proposalQuantity = signal(1);
+  protected readonly proposalReason = signal('');
+  protected readonly proposalItem = computed(() =>
+    this.order()?.items?.find((item) => item.key === this.proposalItemKey()),
+  );
+  protected readonly proposalProduct = computed(() => {
+    const current = this.order();
+    if (!current) return undefined;
+    if (this.proposalKind() === 'add_modifiers') {
+      const item = this.proposalItem();
+      return item
+        ? this.catalog
+            .forLocation(current.storeLocation.id)
+            .find((product) => product.id === item.product.id)
+        : undefined;
+    }
+    return this.availableProposalProducts(current).find(
+      (product) => product.id === this.proposalProductId(),
+    );
+  });
+  protected readonly proposalPricePreview = computed(() => {
+    const product = this.proposalProduct();
+    if (!product || !Number.isSafeInteger(product.priceInCents)) return null;
+    const selected = this.selectedProposalOptions(product);
+    if (!selected) return null;
+    const optionsPrice = selected.reduce(
+      (sum, option) => sum + option.additionalPriceInCents,
+      0,
+    );
+    const kind = this.proposalKind();
+    const item = this.proposalItem();
+    const unitDifference =
+      kind === 'replace'
+        ? (product.priceInCents ?? 0) + optionsPrice - (item?.unitPriceInCents ?? 0)
+        : kind === 'add_modifiers'
+          ? optionsPrice
+          : (product.priceInCents ?? 0) + optionsPrice;
+    const quantity =
+      kind === 'add_product' ? this.proposalQuantity() : (item?.quantity ?? 0);
+    if (!quantity || !Number.isSafeInteger(unitDifference * quantity)) return null;
+    return { unit: unitDifference, total: unitDifference * quantity, quantity };
+  });
 
   protected optionSummary(item: CartLine): string {
     return item.selectedOptions.map((option) => option.optionName).join(', ');
   }
 
+  protected selectedOptionsLabel(options: readonly SelectedProductOption[]): string {
+    return options.map((option) => option.optionName).join(', ');
+  }
+
+  protected canRequestSubstitution(order: OrderSummary): boolean {
+    return (
+      order.origin === 'customer' &&
+      order.status === 'awaiting_review' &&
+      order.paymentStatus === 'approved' &&
+      order.substitution?.status !== 'pending'
+    );
+  }
+
+  protected availableProposalProducts(order: OrderSummary): readonly Product[] {
+    const original = this.proposalItem();
+    return this.catalog
+      .forLocation(order.storeLocation.id)
+      .filter(
+        (product) =>
+          product.availability === 'available' &&
+          Number.isSafeInteger(product.priceInCents) &&
+          (this.proposalKind() !== 'replace' || product.id !== original?.product.id),
+      );
+  }
+
+  protected proposalModifierGroups(product: Product): readonly ProductModifierGroup[] {
+    return product.modifierGroups ?? [];
+  }
+
+  protected isExistingOption(optionId: string): boolean {
+    return (
+      this.proposalKind() === 'add_modifiers' &&
+      !!this.proposalItem()?.selectedOptions.some((option) => option.optionId === optionId)
+    );
+  }
+
+  protected isProposalOptionSelected(optionId: string): boolean {
+    return this.proposalOptionIds().includes(optionId);
+  }
+
+  protected selectProposalKind(event: Event): void {
+    this.proposalKind.set((event.target as HTMLSelectElement).value as SubstitutionKind);
+    this.proposalProductId.set('');
+    this.proposalItemKey.set('');
+    this.proposalOptionIds.set([]);
+    this.proposalQuantity.set(1);
+  }
+
+  protected selectProposalItem(event: Event): void {
+    this.proposalItemKey.set((event.target as HTMLSelectElement).value);
+    this.proposalOptionIds.set([]);
+  }
+
+  protected selectProposalProduct(event: Event): void {
+    this.proposalProductId.set((event.target as HTMLSelectElement).value);
+    this.proposalOptionIds.set([]);
+  }
+
+  protected toggleProposalOption(
+    group: ProductModifierGroup,
+    option: ProductModifierOption,
+    event: Event,
+  ): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.proposalOptionIds.update((ids) => {
+      if (!checked) return ids.filter((id) => id !== option.id);
+      const withoutGroup = group.selection === 'single'
+        ? ids.filter(
+            (id) => !group.options.some((candidate) => candidate.id === id),
+          )
+        : [...ids];
+      if (withoutGroup.includes(option.id)) return withoutGroup;
+      if (
+        group.maxSelections !== undefined &&
+        withoutGroup.filter((id) => group.options.some((candidate) => candidate.id === id)).length >=
+          group.maxSelections
+      ) {
+        return ids;
+      }
+      return [...withoutGroup, option.id];
+    });
+  }
+
+  protected setProposalQuantity(event: Event): void {
+    const quantity = Number((event.target as HTMLInputElement).value);
+    this.proposalQuantity.set(Number.isInteger(quantity) ? quantity : 0);
+  }
+
+  protected setProposalReason(event: Event): void {
+    this.proposalReason.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected canSubmitSubstitution(order: OrderSummary): boolean {
+    const kind = this.proposalKind();
+    const item = this.proposalItem();
+    const product = this.proposalProduct();
+    const preview = this.proposalPricePreview();
+    if (
+      !this.canRequestSubstitution(order) ||
+      !preview ||
+      (kind !== 'add_product' && !item) ||
+      (kind === 'add_product' && (this.proposalQuantity() < 1 || this.proposalQuantity() > 99)) ||
+      (kind === 'add_modifiers' && !this.proposalOptionIds().length)
+    ) {
+      return false;
+    }
+    const selected = this.selectedProposalOptions(product!);
+    if (!selected) return false;
+    for (const group of product!.modifierGroups ?? []) {
+      if (kind === 'add_modifiers' && group.required) continue;
+      const selectedCount = selected.filter((option) => option.groupId === group.id).length;
+      const existingCount =
+        kind === 'add_modifiers'
+          ? (item?.selectedOptions.filter((option) => option.groupId === group.id).length ?? 0)
+          : 0;
+      const count = selectedCount + existingCount;
+      if (group.required && count === 0) return false;
+      if (group.selection === 'single' && count > 1) return false;
+      if (group.maxSelections !== undefined && count > group.maxSelections) return false;
+    }
+    return true;
+  }
+
+  private selectedProposalOptions(
+    product: Product,
+  ): readonly SelectedProductOption[] | undefined {
+    const selectedIds = this.proposalOptionIds();
+    if (new Set(selectedIds).size !== selectedIds.length) return undefined;
+    const options: SelectedProductOption[] = [];
+    for (const optionId of selectedIds) {
+      const group = product.modifierGroups?.find((item) =>
+        item.options.some((candidate) => candidate.id === optionId),
+      );
+      const option = group?.options.find((candidate) => candidate.id === optionId);
+      if (!group || !option || (this.proposalKind() === 'add_modifiers' && group.required)) {
+        return undefined;
+      }
+      options.push({
+        groupId: group.id,
+        groupName: group.name,
+        optionId: option.id,
+        optionName: option.name,
+        additionalPriceInCents: option.additionalPriceInCents,
+      });
+    }
+    return options;
+  }
+
+  protected substitutionTotalDifference(
+    substitution: NonNullable<OrderSummary['substitution']>,
+  ): number {
+    return substitution.priceDifferenceInCents * (substitution.originalQuantity ?? 1);
+  }
+
   protected currentIndex(status: OrderStatus): number {
     return TRACKING_STEPS.findIndex((step) => step.status === status);
+  }
+
+  protected substitutionQuantity(order: OrderSummary): number {
+    const substitution = order.substitution;
+    const line = order.items?.find((item) =>
+      substitution?.originalItemKey
+        ? item.key === substitution.originalItemKey
+        : item.product.name === substitution?.originalProductName,
+    );
+    return line?.quantity ?? substitution?.originalQuantity ?? 1;
+  }
+
+  protected differenceLabel(value: number): string {
+    if (value > 0) return `+ ${this.format(value)}`;
+    if (value < 0) return `− ${this.format(Math.abs(value))}`;
+    return 'Sem diferença';
+  }
+
+  protected substitutionLabel(status: SubstitutionStatus): string {
+    return {
+      pending: 'Aguardando Admin',
+      accepted: 'Aprovada pelo Admin',
+      declined: 'Recusada pelo Admin',
+    }[status];
+  }
+
+  protected substitutionTone(status: SubstitutionStatus): StatusTone {
+    if (status === 'accepted') return 'success';
+    if (status === 'declined') return 'danger';
+    return 'warning';
   }
 
   protected paymentLabel(status: PaymentStatus): string {
@@ -374,6 +781,38 @@ export class OrderTrackingPage {
       );
     } catch {
       this.actionFeedback.set('Não foi possível salvar o cancelamento. Tente novamente.');
+    }
+  }
+
+  protected async submitSubstitutionRequest(order: OrderSummary): Promise<void> {
+    if (!this.canSubmitSubstitution(order)) return;
+    this.substitutionActionInProgress.set(true);
+    try {
+      const kind = this.proposalKind();
+      const succeeded = await this.orderService.requestSubstitution(order.id, {
+        kind,
+        ...(kind !== 'add_product' ? { originalItemKey: this.proposalItemKey() } : {}),
+        ...(kind !== 'add_modifiers' ? { productId: this.proposalProductId() } : {}),
+        selectedOptionIds: this.proposalOptionIds(),
+        ...(kind === 'add_product' ? { quantity: this.proposalQuantity() } : {}),
+        reason: this.proposalReason(),
+      });
+      this.actionFeedback.set(
+        succeeded
+          ? 'Solicitação enviada ao Admin. O pedido e os valores só serão alterados após a aprovação da equipe.'
+          : 'Não foi possível enviar a solicitação. Verifique o pedido e tente novamente.',
+      );
+      if (succeeded) {
+        this.proposalItemKey.set('');
+        this.proposalProductId.set('');
+        this.proposalOptionIds.set([]);
+        this.proposalQuantity.set(1);
+        this.proposalReason.set('');
+      }
+    } catch {
+      this.actionFeedback.set('Não foi possível enviar a solicitação. Tente novamente.');
+    } finally {
+      this.substitutionActionInProgress.set(false);
     }
   }
 
