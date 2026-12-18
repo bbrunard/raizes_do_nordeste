@@ -379,7 +379,8 @@ export class MockOrderRepository implements OnDestroy {
     }
     if (
       previous.refundStatus !== next.refundStatus ||
-      previous.refundAmountInCents !== next.refundAmountInCents
+      previous.refundAmountInCents !== next.refundAmountInCents ||
+      previous.refundRequestedAmountInCents !== next.refundRequestedAmountInCents
     ) {
       events.push('order.refund_updated');
     }

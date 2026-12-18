@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { OrderSummary } from './models';
 import {
+  AdminNotificationCategory,
+  AdminNotificationRecord,
   DuplicateOrderIdError,
   OrderPersistence,
   OrderStorageError,
@@ -9,8 +11,9 @@ import {
 } from './order-persistence';
 
 const DATABASE_NAME = 'raizes-do-nordeste-demo';
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const ORDERS_STORE = 'orders';
+const NOTIFICATIONS_STORE = 'admin_notifications';
 
 @Injectable({ providedIn: 'root' })
 export class IndexedDbOrderPersistence implements OrderPersistence {
@@ -26,14 +29,14 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
   }
 
   async list(): Promise<readonly OrderSummary[]> {
-    return this.withStore('readonly', (store, finish) => {
+    return this.withStore(ORDERS_STORE, 'readonly', (store, finish) => {
       const request = store.getAll() as IDBRequest<OrderSummary[]>;
       request.onsuccess = () => finish(request.result);
     });
   }
 
   async findById(orderId: string): Promise<OrderSummary | undefined> {
-    return this.withStore('readonly', (store, finish) => {
+    return this.withStore(ORDERS_STORE, 'readonly', (store, finish) => {
       const request = store.get(orderId) as IDBRequest<OrderSummary | undefined>;
       request.onsuccess = () => finish(request.result);
     });
@@ -41,7 +44,7 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
 
   async create(order: OrderSummary): Promise<void> {
     try {
-      await this.withStore('readwrite', (store, finish) => {
+      await this.withStore(ORDERS_STORE, 'readwrite', (store, finish) => {
         store.add(order);
         finish(undefined);
       });
@@ -56,7 +59,7 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
   }
 
   async seed(orders: readonly OrderSummary[]): Promise<readonly OrderSummary[]> {
-    return this.withStore('readwrite', (store, finish, onComplete) => {
+    return this.withStore(ORDERS_STORE, 'readwrite', (store, finish, onComplete) => {
       const inserted: OrderSummary[] = [];
       if (orders.length === 0) {
         finish(inserted);
@@ -83,7 +86,7 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
     expectedRevision: number,
     decide: (current: OrderSummary) => OrderUpdateDecision,
   ): Promise<PersistedOrderUpdate> {
-    return this.withStore('readwrite', (store, finish) => {
+    return this.withStore(ORDERS_STORE, 'readwrite', (store, finish) => {
       const request = store.get(orderId) as IDBRequest<OrderSummary | undefined>;
       request.onsuccess = () => {
         const stored = request.result;
@@ -108,8 +111,55 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
     });
   }
 
+    async listNotifications(): Promise<readonly AdminNotificationRecord[]> {
+    return this.withStore(NOTIFICATIONS_STORE, 'readonly', (store, finish) => {
+      const request = store.getAll() as IDBRequest<AdminNotificationRecord[]>;
+      request.onsuccess = () => finish(request.result);
+    });
+  }
+
+      async saveNotification(notification: AdminNotificationRecord): Promise<void> {
+        await this.withStore(NOTIFICATIONS_STORE, 'readwrite', (store, finish) => {
+          const request = store.get(notification.id);
+
+          request.onsuccess = () => {
+            if (request.result === undefined) {
+              store.add(notification);
+            }
+
+            finish(undefined);
+          };
+        });
+      }
+
+      async markNotificationsRead(
+        categories: readonly AdminNotificationCategory[],
+        readAt: string,
+      ): Promise<void> {
+        if (categories.length === 0) return;
+
+        const categorySet = new Set(categories);
+
+        await this.withStore(NOTIFICATIONS_STORE, 'readwrite', (store, finish) => {
+          const request = store.getAll() as IDBRequest<AdminNotificationRecord[]>;
+
+          request.onsuccess = () => {
+            for (const notification of request.result) {
+              if (
+                categorySet.has(notification.category) &&
+                notification.readAt === undefined
+              ) {
+                store.put({ ...notification, readAt });
+              }
+            }
+
+            finish(undefined);
+          };
+        });
+      }
+
   private async migrateMissingRevisions(): Promise<void> {
-    await this.withStore('readwrite', (store, finish) => {
+    await this.withStore(ORDERS_STORE, 'readwrite', (store, finish) => {
       const request = store.getAll() as IDBRequest<OrderSummary[]>;
       request.onsuccess = () => {
         for (const order of request.result) {
@@ -144,12 +194,20 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
       request.onupgradeneeded = (event) => {
         const database = request.result;
         const oldVersion = event.oldVersion;
+
         this.migrationRequired = oldVersion < 2;
 
         if (oldVersion < 1 && !database.objectStoreNames.contains(ORDERS_STORE)) {
           const store = database.createObjectStore(ORDERS_STORE, { keyPath: 'id' });
           store.createIndex('createdAt', 'createdAt', { unique: false });
           store.createIndex('origin', 'origin', { unique: false });
+        }
+
+        if (
+          oldVersion < 3 &&
+          !database.objectStoreNames.contains(NOTIFICATIONS_STORE)
+        ) {
+          database.createObjectStore(NOTIFICATIONS_STORE, { keyPath: 'id' });
         }
       };
       request.onsuccess = () => {
@@ -175,7 +233,8 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
   }
 
   private async withStore<T>(
-    mode: IDBTransactionMode,
+  storeName: string,
+  mode: IDBTransactionMode,
     work: (
       store: IDBObjectStore,
       finish: (result: T) => void,
@@ -186,7 +245,7 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
     return new Promise<T>((resolve, reject) => {
       let transaction: IDBTransaction;
       try {
-        transaction = database.transaction(ORDERS_STORE, mode);
+        transaction = database.transaction(storeName, mode);
       } catch (error) {
         reject(this.asStorageError('Não foi possível iniciar a transação de pedidos.', error));
         return;
@@ -224,7 +283,7 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
       };
 
       try {
-        work(transaction.objectStore(ORDERS_STORE), finish, onComplete);
+        work(transaction.objectStore(storeName), finish, onComplete);
       } catch (error) {
         transactionError = error;
         try {

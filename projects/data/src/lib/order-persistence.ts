@@ -1,6 +1,23 @@
 import { InjectionToken } from '@angular/core';
 import { OrderSummary } from './models';
 
+export type AdminNotificationCategory =
+  | 'order_review'
+  | 'payment_verification'
+  | 'kitchen'
+  | 'substitutions'
+  | 'refunds';
+
+export interface AdminNotificationRecord {
+  readonly id: string;
+  readonly category: AdminNotificationCategory;
+  readonly orderId: string;
+  readonly sourceRevision: number;
+  readonly createdAt: string;
+  readonly readAt?: string;
+}
+
+
 export interface OrderUpdateDecision {
   readonly changed: boolean;
   readonly order: OrderSummary;
@@ -21,6 +38,15 @@ export interface OrderPersistence {
     expectedRevision: number,
     decide: (current: OrderSummary) => OrderUpdateDecision,
   ): Promise<PersistedOrderUpdate>;
+
+  listNotifications(): Promise<readonly AdminNotificationRecord[]>;
+
+  saveNotification(notification: AdminNotificationRecord): Promise<void>;
+
+  markNotificationsRead(
+    categories: readonly AdminNotificationCategory[],
+    readAt: string,
+  ): Promise<void>;
 }
 
 export class OrderStorageError extends Error {
