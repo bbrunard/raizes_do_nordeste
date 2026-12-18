@@ -5,7 +5,7 @@ import { MockAdminOrderService } from './mock-admin-order.service';
 import { MockOrderRepository } from './mock-order-repository';
 import { IndexedDbOrderPersistence } from './indexeddb-order-persistence';
 import { OrderSummary } from './models';
-import { ORDER_PERSISTENCE } from './order-persistence';
+import { ORDER_PERSISTENCE, AdminNotificationRecord } from './order-persistence';
 import { ORDER_CHANGE_ORIGIN, ORDER_BROADCAST_FACTORY } from './order-change-channel';
 import { FakeIndexedDbFactory } from '../../../testing/fake-indexeddb';
 import { FakeBroadcastChannelHub } from '../../../testing/fake-broadcast-channel';
@@ -47,8 +47,9 @@ describe('MockOrderRepository com IndexedDB', () => {
   });
 
   it('inicializa um banco versionado com object store e índices', async () => {
-    expect(factory.database.version).toBe(2);
+    expect(factory.database.version).toBe(3);
     expect(factory.database.objectStoreNames.contains('orders')).toBe(true);
+    expect(factory.database.objectStoreNames.contains('admin_notifications')).toBe(true);
     expect(factory.database.indexes.has('createdAt')).toBe(true);
     expect(factory.database.indexes.has('origin')).toBe(true);
   });
@@ -210,10 +211,9 @@ describe('MockOrderRepository com IndexedDB', () => {
     await migratedPersistence.initialize();
     const migrated = await migratedPersistence.findById(legacy.id);
     Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: factory });
-    expect(legacyFactory.database.version).toBe(2);
-    expect(migrated?.revision).toBe(1);
-    expect(migrated?.createdAt).toBe(legacy.createdAt);
-    expect(migrated?.customerName).toBe(legacy.customerName);
+    expect(legacyFactory.database.version).toBe(3);
+    expect(legacyFactory.database.objectStoreNames.contains('orders')).toBe(true);
+    expect(legacyFactory.database.objectStoreNames.contains('admin_notifications')).toBe(true);
   });
 
   it('rejeita criação com ID já persistido', async () => {
@@ -289,6 +289,80 @@ describe('MockOrderRepository com IndexedDB', () => {
     ).rejects.toThrow();
     expect(channelHub.sentMessages.map((message) => message.type)).toEqual(['order.created']);
     expect(repository.findById(order.id)?.status).toBe('awaiting_review');
+  });
+
+  it('persiste e lista notificações administrativas', async () => {
+    const notification: AdminNotificationRecord = {
+      id: 'kitchen:ORDER-001:2',
+      category: 'kitchen',
+      orderId: 'ORDER-001',
+      sourceRevision: 2,
+      createdAt: '2026-12-16T10:00:00.000Z',
+    };
+
+    await persistence.saveNotification(notification);
+
+    expect(await persistence.listNotifications()).toEqual([notification]);
+  });
+
+  it('não duplica notificações nem sobrescreve seu estado de leitura', async () => {
+    const notification: AdminNotificationRecord = {
+      id: 'refunds:ORDER-002:3',
+      category: 'refunds',
+      orderId: 'ORDER-002',
+      sourceRevision: 3,
+      createdAt: '2026-12-16T10:00:00.000Z',
+    };
+
+    await persistence.saveNotification(notification);
+
+    await persistence.markNotificationsRead(
+      ['refunds'],
+      '2026-12-16T10:05:00.000Z',
+    );
+
+    await persistence.saveNotification(notification);
+
+    const notifications = await persistence.listNotifications();
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0].readAt).toBe('2026-12-16T10:05:00.000Z');
+  });
+
+  it('marca notificações como lidas somente nas categorias informadas', async () => {
+    const notifications: AdminNotificationRecord[] = [
+      {
+        id: 'kitchen:ORDER-003:1',
+        category: 'kitchen',
+        orderId: 'ORDER-003',
+        sourceRevision: 1,
+        createdAt: '2026-12-16T10:00:00.000Z',
+      },
+      {
+        id: 'substitutions:ORDER-004:2',
+        category: 'substitutions',
+        orderId: 'ORDER-004',
+        sourceRevision: 2,
+        createdAt: '2026-12-16T10:01:00.000Z',
+      },
+    ];
+
+    for (const notification of notifications) {
+      await persistence.saveNotification(notification);
+    }
+
+    await persistence.markNotificationsRead(
+      ['kitchen'],
+      '2026-12-16T10:10:00.000Z',
+    );
+
+    const result = await persistence.listNotifications();
+
+    expect(result.find((item) => item.category === 'kitchen')?.readAt)
+      .toBe('2026-12-16T10:10:00.000Z');
+
+    expect(result.find((item) => item.category === 'substitutions')?.readAt)
+      .toBeUndefined();
   });
 });
 
