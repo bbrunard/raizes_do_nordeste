@@ -12,7 +12,11 @@ export class MockCartService {
     this.lines().reduce((sum, line) => sum + line.unitPriceInCents * line.quantity, 0),
   );
 
-  add(product: Product, selectedOptions: readonly SelectedProductOption[] = [], note = ''): boolean {
+  add(
+    product: Product,
+    selectedOptions: readonly SelectedProductOption[] = [],
+    note = '',
+  ): boolean {
     if (
       product.priceInCents === undefined ||
       !Number.isSafeInteger(product.priceInCents) ||
@@ -75,7 +79,10 @@ export class MockCartService {
     this.appliedPromotionCode.set('');
   }
 
-  unavailableLinesForLocation(catalog: MockCatalogService, locationId: string): readonly CartLine[] {
+  unavailableLinesForLocation(
+    catalog: MockCatalogService,
+    locationId: string,
+  ): readonly CartLine[] {
     return this.lines().filter((line) => {
       const base = catalog.findById(line.product.id);
       if (!base) return true;

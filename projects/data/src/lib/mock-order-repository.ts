@@ -188,23 +188,27 @@ export class MockOrderRepository implements OnDestroy {
   async update(orderId: string, expectedRevision: number, updater: OrderUpdater): Promise<boolean> {
     await this.initialize();
     let previousOrder: OrderSummary | undefined;
-    const result = await this.persistence.update(orderId, expectedRevision, (stored): OrderUpdateDecision => {
-      const previous = { ...stored, revision: validRevision(stored.revision) };
-      previousOrder = previous;
-      const next = updater(previous);
-      const valid =
-        !!next &&
-        next.id === previous.id &&
-        (next.revision === previous.revision || next.revision === undefined) &&
-        next.createdAt === previous.createdAt &&
-        next.origin === previous.origin &&
-        this.isValidTransition(previous, next) &&
-        !this.isUnchanged(previous, next);
-      return {
-        changed: valid,
-        order: valid ? { ...next, revision: previous.revision + 1 } : previous,
-      };
-    });
+    const result = await this.persistence.update(
+      orderId,
+      expectedRevision,
+      (stored): OrderUpdateDecision => {
+        const previous = { ...stored, revision: validRevision(stored.revision) };
+        previousOrder = previous;
+        const next = updater(previous);
+        const valid =
+          !!next &&
+          next.id === previous.id &&
+          (next.revision === previous.revision || next.revision === undefined) &&
+          next.createdAt === previous.createdAt &&
+          next.origin === previous.origin &&
+          this.isValidTransition(previous, next) &&
+          !this.isUnchanged(previous, next);
+        return {
+          changed: valid,
+          order: valid ? { ...next, revision: previous.revision + 1 } : previous,
+        };
+      },
+    );
 
     if (result.outcome !== 'updated') return false;
     this.replaceCached(result.order);

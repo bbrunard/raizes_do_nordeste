@@ -122,7 +122,9 @@ describe('MockOrderRepository com IndexedDB', () => {
   });
 
   it('repete a inicialização após falha transitória de leitura', async () => {
-    const listSpy = vi.spyOn(persistence, 'list').mockRejectedValueOnce(new Error('Falha transitória'));
+    const listSpy = vi
+      .spyOn(persistence, 'list')
+      .mockRejectedValueOnce(new Error('Falha transitória'));
     const retryingRepository = TestBed.runInInjectionContext(() => new MockOrderRepository());
 
     try {
@@ -174,29 +176,41 @@ describe('MockOrderRepository com IndexedDB', () => {
 
   it('increments revisions and rejects stale writes without changing persisted data', async () => {
     const order = await repository.create(draft());
-    expect(await repository.update(order.id, order.revision, (current) => ({
-      ...current,
-      paymentStatus: 'approved',
-    }))).toBe(true);
+    expect(
+      await repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        paymentStatus: 'approved',
+      })),
+    ).toBe(true);
 
     const persisted = await persistence.findById(order.id);
     expect(persisted?.revision).toBe(order.revision + 1);
-    expect(await repository.update(order.id, order.revision, (current) => ({
-      ...current,
-      status: 'cancelled',
-    }))).toBe(false);
+    expect(
+      await repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        status: 'cancelled',
+      })),
+    ).toBe(false);
     expect(await persistence.findById(order.id)).toEqual(persisted);
   });
 
   it('allows a valid update after reloading the latest revision', async () => {
     const order = await repository.create(draft());
-    await repository.update(order.id, order.revision, (current) => ({ ...current, paymentStatus: 'approved' }));
+    await repository.update(order.id, order.revision, (current) => ({
+      ...current,
+      paymentStatus: 'approved',
+    }));
 
     const restarted = TestBed.runInInjectionContext(() => new MockOrderRepository());
     await restarted.initialize();
     const latest = await restarted.getById(order.id);
     expect(latest?.revision).toBe(order.revision + 1);
-    expect(await restarted.update(order.id, latest!.revision, (current) => ({ ...current, status: 'confirmed' }))).toBe(true);
+    expect(
+      await restarted.update(order.id, latest!.revision, (current) => ({
+        ...current,
+        status: 'confirmed',
+      })),
+    ).toBe(true);
     expect((await persistence.findById(order.id))?.status).toBe('confirmed');
   });
 
@@ -204,7 +218,11 @@ describe('MockOrderRepository com IndexedDB', () => {
     const legacyFactory = new FakeIndexedDbFactory();
     legacyFactory.database.createObjectStore('orders', { keyPath: 'id' });
     legacyFactory.database.version = 1;
-    const legacy = { ...draft(), id: 'ORDER-LEGACY', createdAt: '2025-01-02T03:04:05.000Z' } as unknown as OrderSummary;
+    const legacy = {
+      ...draft(),
+      id: 'ORDER-LEGACY',
+      createdAt: '2025-01-02T03:04:05.000Z',
+    } as unknown as OrderSummary;
     legacyFactory.database.records.set(legacy.id, legacy);
     Object.defineProperty(globalThis, 'indexedDB', { configurable: true, value: legacyFactory });
     const migratedPersistence = new IndexedDbOrderPersistence();
@@ -226,7 +244,12 @@ describe('MockOrderRepository com IndexedDB', () => {
   it('persiste após criar uma nova instância do repositório e preserva ID e data', async () => {
     const createdAt = '2026-11-03T15:20:00.000Z';
     const order = await repository.create({ ...draft(), id: 'ORDER-PERSIST-1', createdAt });
-    expect(await repository.update(order.id, order.revision, (current) => ({ ...current, status: 'cancelled' }))).toBe(true);
+    expect(
+      await repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        status: 'cancelled',
+      })),
+    ).toBe(true);
 
     const restarted = TestBed.runInInjectionContext(() => new MockOrderRepository());
     await restarted.initialize();
@@ -247,26 +270,50 @@ describe('MockOrderRepository com IndexedDB', () => {
 
     expect(await repository.seed([seed])).toBe(0);
     expect(await repository.seed([{ ...seed, id: 'RN-DEMO-SEED-2' }])).toBe(1);
-    expect(await repository.seed([{ ...seed, id: 'RN-DEMO-SEED-2', customerName: 'Sobrescrita' }])).toBe(0);
-    expect((await repository.getById(existing.id))?.customerName).toBe('Pedido criado na demonstração');
+    expect(
+      await repository.seed([{ ...seed, id: 'RN-DEMO-SEED-2', customerName: 'Sobrescrita' }]),
+    ).toBe(0);
+    expect((await repository.getById(existing.id))?.customerName).toBe(
+      'Pedido criado na demonstração',
+    );
     expect((await repository.getById('RN-DEMO-SEED-2'))?.customerName).toBe('Seed antigo');
   });
 
   it('rejeita transições inválidas e mantém pagamento independente do estado do pedido', async () => {
     const order = await repository.create(draft());
 
-    expect(await repository.update(order.id, order.revision, (current) => ({ ...current, status: 'preparing' }))).toBe(false);
-    expect(await repository.update(order.id, order.revision, (current) => ({ ...current, paymentStatus: 'declined' }))).toBe(true);
+    expect(
+      await repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        status: 'preparing',
+      })),
+    ).toBe(false);
+    expect(
+      await repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        paymentStatus: 'declined',
+      })),
+    ).toBe(true);
     expect(repository.findById(order.id)?.status).toBe('awaiting_review');
     expect(repository.findById(order.id)?.paymentStatus).toBe('declined');
-    expect(await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'confirmed' }))).toBe(false);
+    expect(
+      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+        ...current,
+        status: 'confirmed',
+      })),
+    ).toBe(false);
   });
 
   it('não publica alterações em memória quando uma escrita falha e propaga falhas de leitura', async () => {
     const order = await repository.create(draft());
     factory.database.failNextOperation = 'put';
 
-    await expect(repository.update(order.id, order.revision, (current) => ({ ...current, status: 'cancelled' }))).rejects.toThrow();
+    await expect(
+      repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        status: 'cancelled',
+      })),
+    ).rejects.toThrow();
     expect(repository.findById(order.id)?.status).toBe('awaiting_review');
 
     factory.database.failNextOperation = 'getAll';
@@ -285,7 +332,10 @@ describe('MockOrderRepository com IndexedDB', () => {
 
     factory.database.failNextOperation = 'put';
     await expect(
-      repository.update(order.id, order.revision, (current) => ({ ...current, status: 'cancelled' })),
+      repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        status: 'cancelled',
+      })),
     ).rejects.toThrow();
     expect(channelHub.sentMessages.map((message) => message.type)).toEqual(['order.created']);
     expect(repository.findById(order.id)?.status).toBe('awaiting_review');
@@ -316,10 +366,7 @@ describe('MockOrderRepository com IndexedDB', () => {
 
     await persistence.saveNotification(notification);
 
-    await persistence.markNotificationsRead(
-      ['refunds'],
-      '2026-12-16T10:05:00.000Z',
-    );
+    await persistence.markNotificationsRead(['refunds'], '2026-12-16T10:05:00.000Z');
 
     await persistence.saveNotification(notification);
 
@@ -351,18 +398,15 @@ describe('MockOrderRepository com IndexedDB', () => {
       await persistence.saveNotification(notification);
     }
 
-    await persistence.markNotificationsRead(
-      ['kitchen'],
-      '2026-12-16T10:10:00.000Z',
-    );
+    await persistence.markNotificationsRead(['kitchen'], '2026-12-16T10:10:00.000Z');
 
     const result = await persistence.listNotifications();
 
-    expect(result.find((item) => item.category === 'kitchen')?.readAt)
-      .toBe('2026-12-16T10:10:00.000Z');
+    expect(result.find((item) => item.category === 'kitchen')?.readAt).toBe(
+      '2026-12-16T10:10:00.000Z',
+    );
 
-    expect(result.find((item) => item.category === 'substitutions')?.readAt)
-      .toBeUndefined();
+    expect(result.find((item) => item.category === 'substitutions')?.readAt).toBeUndefined();
   });
 });
 

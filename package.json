@@ -12,6 +12,8 @@
     "build:ui": "ng build ui",
     "build:data": "ng build data",
     "preview:dist": "node scripts/serve-dist.mjs",
+    "format": "prettier --write \"projects/**/*.{ts,html,scss,json}\" \"*.json\" \"*.md\" \"scripts/*.mjs\"",
+    "format:check": "prettier --check \"projects/**/*.{ts,html,scss,json}\" \"*.json\" \"*.md\" \"scripts/*.mjs\"",
     "test": "npm run test:data && npm run test:customer && npm run test:admin",
     "test:data": "ng test data --watch=false",
     "test:customer": "ng test customer --watch=false",

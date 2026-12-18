@@ -17,7 +17,9 @@ import { RndAlert, RndButton, RndInput, RndQuantityStepper } from '@raizes/ui';
     <a class="back-link" routerLink="/cardapio">← Continuar escolhendo</a>
     <div class="page-heading">
       <div>
-        <p class="eyebrow">SEU PEDIDO · {{ selectedLocation()?.city }}/{{ selectedLocation()?.state }}</p>
+        <p class="eyebrow">
+          SEU PEDIDO · {{ selectedLocation()?.city }}/{{ selectedLocation()?.state }}
+        </p>
         <h1>Carrinho</h1>
         <p class="lead">Revise os itens, opções e cupons antes de seguir para o checkout.</p>
       </div>
@@ -127,7 +129,9 @@ import { RndAlert, RndButton, RndInput, RndQuantityStepper } from '@raizes/ui';
               <strong>− {{ format(appliedPromo().discountInCents) }}</strong>
             </div>
           }
-          <div class="summary-row"><span>Entrega e taxas</span><span>Calculado no checkout</span></div>
+          <div class="summary-row">
+            <span>Entrega e taxas</span><span>Calculado no checkout</span>
+          </div>
           <div class="summary-total">
             <span>Total parcial</span>
             <strong>{{ format(netSubtotalInCents()) }}</strong>
@@ -175,7 +179,11 @@ export class CartPage {
   });
 
   protected readonly netSubtotalInCents = computed(() =>
-    Math.max(0, this.cart.subtotalInCents() - (this.appliedPromo().valid ? this.appliedPromo().discountInCents : 0)),
+    Math.max(
+      0,
+      this.cart.subtotalInCents() -
+        (this.appliedPromo().valid ? this.appliedPromo().discountInCents : 0),
+    ),
   );
 
   protected isLineUnavailable(line: CartLine): boolean {

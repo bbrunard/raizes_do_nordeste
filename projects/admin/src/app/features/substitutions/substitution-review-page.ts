@@ -18,7 +18,8 @@ import { AdminNotificationService } from '../../admin-notification.service';
         <p class="eyebrow">OPERAÇÃO · SUBSTITUIÇÕES</p>
         <h1>Solicitações de alteração</h1>
         <p class="lead">
-          Revise as substituições e os adicionais solicitados pelos clientes antes de atualizar o pedido.
+          Revise as substituições e os adicionais solicitados pelos clientes antes de atualizar o
+          pedido.
         </p>
       </div>
       <rnd-status-badge tone="warning">Dados de demonstração</rnd-status-badge>
@@ -87,7 +88,11 @@ import { AdminNotificationService } from '../../admin-notification.service';
               }
               @if (request.status === 'pending') {
                 <p class="authorization-note">
-                  {{ order.origin === 'customer' ? 'Aguardando decisão do Admin.' : 'Cenário demonstrativo.' }}
+                  {{
+                    order.origin === 'customer'
+                      ? 'Aguardando decisão do Admin.'
+                      : 'Cenário demonstrativo.'
+                  }}
                   Ao recusar, os valores e itens originais permanecem.
                 </p>
                 <div class="decision-actions">
@@ -177,12 +182,12 @@ export class SubstitutionReviewPage {
   protected async resolve(order: AdminOrder, status: 'accepted' | 'declined'): Promise<void> {
     try {
       this.feedback.set(
-        await this.service.recordSubstitutionDecision(
+        (await this.service.recordSubstitutionDecision(
           order.id,
           status,
           this.session.currentRole(),
           this.session.actorName(),
-        )
+        ))
           ? `Resposta simulada registrada para ${order.id}.`
           : 'Este cenário já recebeu resposta ou o papel não tem permissão.',
       );

@@ -73,8 +73,7 @@ export class OrderChangeChannel implements OnDestroy {
     for (const listener of this.listeners) {
       try {
         listener(message);
-      } catch {
-      }
+      } catch {}
     }
   };
 
@@ -82,8 +81,7 @@ export class OrderChangeChannel implements OnDestroy {
     try {
       this.channel = this.factory(CHANNEL_NAME);
       this.channel?.addEventListener('message', this.receive);
-    } catch {
-    }
+    } catch {}
   }
 
   subscribe(listener: (message: OrderChangeMessage) => void): () => void {
@@ -100,8 +98,7 @@ export class OrderChangeChannel implements OnDestroy {
         origin: this.origin,
         instanceId: this.instanceId,
       } satisfies OrderChangeMessage);
-    } catch {
-    }
+    } catch {}
   }
 
   publishNotificationUpdate(): void {

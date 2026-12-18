@@ -23,8 +23,8 @@ import { AdminNotificationService } from '../../admin-notification.service';
     </div>
 
     <rnd-alert tone="warning" class="admin-notice">
-      <strong>Fila local de exemplo.</strong> Pagamento aprovado não envia automaticamente à cozinha;
-      requer conferência. A confirmação de retirada é exclusiva do papel Atendente.
+      <strong>Fila local de exemplo.</strong> Pagamento aprovado não envia automaticamente à
+      cozinha; requer conferência. A confirmação de retirada é exclusiva do papel Atendente.
     </rnd-alert>
 
     @if (feedback()) {
@@ -45,7 +45,9 @@ import { AdminNotificationService } from '../../admin-notification.service';
             <article class="order-card">
               <div class="order-card__heading">
                 <div>
-                  <p class="order-id">{{ order.id }} · {{ order.storeLocation.city }}/{{ order.storeLocation.state }}</p>
+                  <p class="order-id">
+                    {{ order.id }} · {{ order.storeLocation.city }}/{{ order.storeLocation.state }}
+                  </p>
                   <h3>{{ order.customerName }}</h3>
                 </div>
                 <rnd-status-badge tone="success">Pagamento aprovado · demo</rnd-status-badge>
@@ -67,10 +69,7 @@ import { AdminNotificationService } from '../../admin-notification.service';
                 <span class="total-label">
                   Total demonstrativo <strong>{{ format(order.totalInCents) }}</strong>
                 </span>
-                <rnd-button
-                  [disabled]="!session.can('confirm_order')"
-                  (click)="confirm(order)"
-                >
+                <rnd-button [disabled]="!session.can('confirm_order')" (click)="confirm(order)">
                   Confirmar e enviar à cozinha
                 </rnd-button>
               </div>
@@ -99,7 +98,9 @@ import { AdminNotificationService } from '../../admin-notification.service';
             @for (order of service.waitingForPayment(); track order.id) {
               <li>
                 <div class="payment-row-head">
-                  <span><strong>{{ order.id }}</strong> · {{ order.customerName }}</span>
+                  <span
+                    ><strong>{{ order.id }}</strong> · {{ order.customerName }}</span
+                  >
                   <rnd-status-badge tone="warning">{{
                     paymentStatusLabel(order.paymentStatus)
                   }}</rnd-status-badge>
@@ -136,7 +137,9 @@ import { AdminNotificationService } from '../../admin-notification.service';
         <div class="section-heading">
           <div>
             <h2 id="pickup-title">Prontos para retirada</h2>
-            <p>A confirmação de retirada conclui o pedido e credita pontos (exclusivo Atendente).</p>
+            <p>
+              A confirmação de retirada conclui o pedido e credita pontos (exclusivo Atendente).
+            </p>
           </div>
           <span class="count">{{ readyForPickup().length }}</span>
         </div>
@@ -163,9 +166,7 @@ import { AdminNotificationService } from '../../admin-notification.service';
                     (click)="confirmPickup(order)"
                   >
                     {{
-                      session.can('confirm_pickup')
-                        ? 'Confirmar retirada'
-                        : 'Restrito ao Atendente'
+                      session.can('confirm_pickup') ? 'Confirmar retirada' : 'Restrito ao Atendente'
                     }}
                   </rnd-button>
                 </div>
@@ -225,7 +226,10 @@ export class OrderReviewPage {
     }
   }
 
-  protected async resolveInconclusive(order: AdminOrder, result: 'approved' | 'declined'): Promise<void> {
+  protected async resolveInconclusive(
+    order: AdminOrder,
+    result: 'approved' | 'declined',
+  ): Promise<void> {
     try {
       const resolved = await this.service.resolveInconclusivePayment(
         order.id,

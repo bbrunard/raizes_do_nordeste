@@ -10,7 +10,8 @@ export function applySubstitutionDecision(
     !substitution ||
     substitution.status !== 'pending' ||
     !Number.isSafeInteger(substitution.priceDifferenceInCents)
-  ) return undefined;
+  )
+    return undefined;
 
   const items = [...(current.items ?? [])];
   const index = substitution.originalItemKey
@@ -53,10 +54,7 @@ export function applySubstitutionDecision(
     const unitPriceInCents = original.unitPriceInCents + substitution.priceDifferenceInCents;
     if (!Number.isSafeInteger(unitPriceInCents) || unitPriceInCents < 0) return undefined;
     items[index] = { ...original, selectedOptions, unitPriceInCents };
-  } else if (
-    status === 'accepted' &&
-    (substitution.kind === 'replace' || isLegacyRequest)
-  ) {
+  } else if (status === 'accepted' && (substitution.kind === 'replace' || isLegacyRequest)) {
     const original = items[index];
     const unitPriceInCents = original.unitPriceInCents + substitution.priceDifferenceInCents;
     if (!Number.isSafeInteger(unitPriceInCents) || unitPriceInCents < 0) return undefined;
@@ -74,11 +72,12 @@ export function applySubstitutionDecision(
             name: substitution.suggestedProductName,
             priceInCents: unitPriceInCents,
           },
-      selectedOptions: substitution.kind === 'replace'
-        ? substitution.selectedOptions ?? []
-        : substitution.suggestedProduct
-          ? []
-          : original.selectedOptions,
+      selectedOptions:
+        substitution.kind === 'replace'
+          ? (substitution.selectedOptions ?? [])
+          : substitution.suggestedProduct
+            ? []
+            : original.selectedOptions,
       unitPriceInCents,
     };
   } else if (isLegacyRequest) {
@@ -102,7 +101,8 @@ export function applySubstitutionDecision(
     deliveryFeeInCents < 0 ||
     !Number.isSafeInteger(requestedDiscount) ||
     requestedDiscount < 0
-  ) return undefined;
+  )
+    return undefined;
   const discountInCents = Math.min(requestedDiscount, subtotalInCents);
   const totalInCents = subtotalInCents + deliveryFeeInCents - discountInCents;
   if (!Number.isSafeInteger(totalInCents) || totalInCents < 0) return undefined;
@@ -110,7 +110,8 @@ export function applySubstitutionDecision(
   const paidAmount = current.paymentAmountInCents ?? current.totalInCents;
   const cheaperAccepted = status === 'accepted' && totalInCents < paidAmount;
   const moreExpensiveAccepted = status === 'accepted' && totalInCents > paidAmount;
-  const needsRefund = current.paymentStatus === 'approved' &&
+  const needsRefund =
+    current.paymentStatus === 'approved' &&
     (cheaperAccepted || (isLegacyRequest && status === 'declined'));
   const refundRequestedAmountInCents = needsRefund
     ? Math.max(0, paidAmount - totalInCents - (current.refundAmountInCents ?? 0))

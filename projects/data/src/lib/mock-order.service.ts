@@ -12,7 +12,6 @@ import {
   SelectedProductOption,
 } from './models';
 import { MockOrderRepository } from './mock-order-repository';
-import { applySubstitutionDecision } from './substitution-decision';
 import { MockCatalogService } from './mock-catalog.service';
 
 function resolveSelectedOptions(
@@ -39,7 +38,9 @@ function resolveSelectedOptions(
   }
 
   const combined = [...existingOptions, ...selected];
-  if (existingOptions.some((existing) => selected.some((item) => item.optionId === existing.optionId))) {
+  if (
+    existingOptions.some((existing) => selected.some((item) => item.optionId === existing.optionId))
+  ) {
     return undefined;
   }
   for (const group of groups) {
@@ -86,7 +87,8 @@ export class MockOrderService {
       (sum, item) => sum + item.unitPriceInCents * item.quantity,
       0,
     );
-    const deliveryFeeInCents = fulfillmentType === 'delivery' ? storeLocation.deliveryFeeInCents : 0;
+    const deliveryFeeInCents =
+      fulfillmentType === 'delivery' ? storeLocation.deliveryFeeInCents : 0;
     const discountInCents = options?.discountInCents ?? 0;
     const expectedTotalInCents = subtotalInCents + deliveryFeeInCents - discountInCents;
 
@@ -155,7 +157,10 @@ export class MockOrderService {
     }));
   }
 
-  async resolveInconclusivePayment(orderId: string, result: 'approved' | 'declined'): Promise<boolean> {
+  async resolveInconclusivePayment(
+    orderId: string,
+    result: 'approved' | 'declined',
+  ): Promise<boolean> {
     const order = await this.repository.getById(orderId);
     if (!order || order.paymentStatus !== 'inconclusive') return false;
     const needsRefund = order.status === 'cancelled' && result === 'approved';
@@ -196,9 +201,7 @@ export class MockOrderService {
           ...(current.paymentStatus === 'inconclusive' ? { needsRefundOnApproval: true } : {}),
         };
       });
-      return cancelled
-        ? { ok: true, outcome: 'cancelled' }
-        : { ok: false, outcome: 'invalid' };
+      return cancelled ? { ok: true, outcome: 'cancelled' } : { ok: false, outcome: 'invalid' };
     }
 
     if (order.cancellationRequested) return { ok: false, outcome: 'invalid' };
@@ -207,9 +210,7 @@ export class MockOrderService {
         return undefined;
       return { ...current, cancellationRequested: true, cancellationReason: cleanReason };
     });
-    return requested
-      ? { ok: true, outcome: 'requested_admin' }
-      : { ok: false, outcome: 'invalid' };
+    return requested ? { ok: true, outcome: 'requested_admin' } : { ok: false, outcome: 'invalid' };
   }
 
   async requestSubstitution(
@@ -231,10 +232,8 @@ export class MockOrderService {
     const original = proposal.originalItemKey
       ? items.find((item) => item.key === proposal.originalItemKey)
       : undefined;
-    if (
-      (proposal.kind === 'replace' || proposal.kind === 'add_modifiers') &&
-      !original
-    ) return false;
+    if ((proposal.kind === 'replace' || proposal.kind === 'add_modifiers') && !original)
+      return false;
 
     const productId = proposal.kind === 'add_modifiers' ? original?.product.id : proposal.productId;
     const product = productId
@@ -262,8 +261,7 @@ export class MockOrderService {
         : productPrice + optionsPrice;
     if (!Number.isSafeInteger(proposedUnitPrice) || proposedUnitPrice < 0) return false;
 
-    const quantity =
-      proposal.kind === 'add_product' ? proposal.quantity : original?.quantity;
+    const quantity = proposal.kind === 'add_product' ? proposal.quantity : original?.quantity;
     if (!Number.isSafeInteger(quantity) || (quantity ?? 0) < 1 || (quantity ?? 0) > 99) {
       return false;
     }

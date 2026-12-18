@@ -30,7 +30,9 @@ export class MockCustomerAuthService {
       updatedAt: '2026-01-15T12:00:00Z',
     },
   });
-  private readonly requestsByCustomer = signal<Readonly<Record<string, readonly LgpdRequest[]>>>({});
+  private readonly requestsByCustomer = signal<Readonly<Record<string, readonly LgpdRequest[]>>>(
+    {},
+  );
   private requestSequence = 1;
 
   readonly currentCustomer = computed<CustomerAccount | null>(() => {
@@ -75,7 +77,8 @@ export class MockCustomerAuthService {
     if (!matched || matched.demoPassword !== password) {
       return {
         ok: false,
-        error: 'Credenciais demonstrativas inválidas. Use cliente.demo@exemplo.invalid / demo123 ou cadastre uma conta.',
+        error:
+          'Credenciais demonstrativas inválidas. Use cliente.demo@exemplo.invalid / demo123 ou cadastre uma conta.',
       };
     }
 
@@ -166,7 +169,9 @@ export class MockCustomerAuthService {
     return true;
   }
 
-  updatePrivacyPreferences(patch: Partial<Pick<PrivacyPreferences, 'personalization' | 'marketing'>>): void {
+  updatePrivacyPreferences(
+    patch: Partial<Pick<PrivacyPreferences, 'personalization' | 'marketing'>>,
+  ): void {
     const id = this.activeCustomerId() ?? 'guest';
     const current = this.privacyPreferences();
     this.preferencesByCustomer.update((map) => ({

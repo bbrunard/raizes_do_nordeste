@@ -157,11 +157,7 @@ export class MockCatalogService {
     );
   }
 
-  setLocationAvailability(
-    productId: string,
-    locationId: string,
-    availability: Availability,
-  ): void {
+  setLocationAvailability(productId: string, locationId: string, availability: Availability): void {
     this.products.update((current) =>
       current.map((product) => {
         if (product.id !== productId) return product;
@@ -180,7 +176,9 @@ export class MockCatalogService {
 
   updateProduct(
     productId: string,
-    patch: Partial<Pick<Product, 'name' | 'description' | 'category' | 'priceInCents' | 'availability'>>,
+    patch: Partial<
+      Pick<Product, 'name' | 'description' | 'category' | 'priceInCents' | 'availability'>
+    >,
   ): boolean {
     if (!this.findById(productId)) return false;
     if (
@@ -204,7 +202,12 @@ export class MockCatalogService {
   }): Product | null {
     const name = input.name.trim();
     const category = input.category.trim();
-    if (!name || !category || !Number.isSafeInteger(input.priceInCents) || input.priceInCents <= 0) {
+    if (
+      !name ||
+      !category ||
+      !Number.isSafeInteger(input.priceInCents) ||
+      input.priceInCents <= 0
+    ) {
       return null;
     }
     const created: Product = {

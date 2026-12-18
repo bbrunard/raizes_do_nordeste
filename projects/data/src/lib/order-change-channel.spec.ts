@@ -26,7 +26,10 @@ describe('sincronização de pedidos entre instâncias', () => {
     expect(hub.sentMessages.map((message) => message.type)).toEqual(['order.created']);
 
     expect(
-      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, paymentStatus: 'approved' })),
+      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+        ...current,
+        paymentStatus: 'approved',
+      })),
     ).toBe(true);
     expect(hub.sentMessages.at(-1)?.type).toBe('payment.updated');
     expect(Object.keys(hub.sentMessages[0]).sort()).toEqual([
@@ -53,7 +56,10 @@ describe('sincronização de pedidos entre instâncias', () => {
     const order = await repository.create(draft());
     persistence.failNextOperation = 'update';
     await expect(
-      repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, paymentStatus: 'approved' })),
+      repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+        ...current,
+        paymentStatus: 'approved',
+      })),
     ).rejects.toThrow();
     expect(hub.sentMessages.map((message) => message.type)).toEqual(['order.created']);
     injector.destroy();
@@ -74,10 +80,14 @@ describe('sincronização de pedidos entre instâncias', () => {
     expect(hub.sentMessages).toHaveLength(1);
 
     expect(
-      await adminRepository.update(order.id, adminRepository.findById(order.id)!.revision, (current) => ({
-        ...current,
-        paymentStatus: 'approved',
-      })),
+      await adminRepository.update(
+        order.id,
+        adminRepository.findById(order.id)!.revision,
+        (current) => ({
+          ...current,
+          paymentStatus: 'approved',
+        }),
+      ),
     ).toBe(true);
     await flushMessages();
     expect(customerRepository.findById(order.id)?.paymentStatus).toBe('approved');
@@ -121,11 +131,26 @@ describe('sincronização de pedidos entre instâncias', () => {
     await repository.initialize();
 
     const order = await repository.create(draft());
-    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, paymentStatus: 'approved' }));
-    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'confirmed' }));
-    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'preparing' }));
-    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'ready' }));
-    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'completed' }));
+    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+      ...current,
+      paymentStatus: 'approved',
+    }));
+    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+      ...current,
+      status: 'confirmed',
+    }));
+    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+      ...current,
+      status: 'preparing',
+    }));
+    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+      ...current,
+      status: 'ready',
+    }));
+    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+      ...current,
+      status: 'completed',
+    }));
     await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
       ...current,
       substitution: {
@@ -136,15 +161,26 @@ describe('sincronização de pedidos entre instâncias', () => {
         status: 'accepted',
       },
     }));
-    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, refundStatus: 'requested' }));
+    await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+      ...current,
+      refundStatus: 'requested',
+    }));
 
     const cancelled = await repository.create(draft());
-    await repository.update(cancelled.id, repository.findById(cancelled.id)!.revision, (current) => ({ ...current, status: 'cancelled' }));
+    await repository.update(
+      cancelled.id,
+      repository.findById(cancelled.id)!.revision,
+      (current) => ({ ...current, status: 'cancelled' }),
+    );
     const requested = await repository.create(draft());
-    await repository.update(requested.id, repository.findById(requested.id)!.revision, (current) => ({
-      ...current,
-      cancellationRequested: true,
-    }));
+    await repository.update(
+      requested.id,
+      repository.findById(requested.id)!.revision,
+      (current) => ({
+        ...current,
+        cancellationRequested: true,
+      }),
+    );
 
     expect(hub.sentMessages.map((message) => message.type)).toEqual([
       'order.created',
@@ -203,7 +239,11 @@ describe('sincronização de pedidos entre instâncias', () => {
 
   it('recarrega do IndexedDB quando o documento volta a ficar visível', async () => {
     const persistence = new InMemoryOrderPersistence();
-    const injector = createOrderInjector(persistence, 'customer', new FakeBroadcastChannelHub().factory);
+    const injector = createOrderInjector(
+      persistence,
+      'customer',
+      new FakeBroadcastChannelHub().factory,
+    );
     const repository = injector.get(MockOrderRepository);
     await repository.initialize();
     const order = await repository.create(draft());
@@ -259,7 +299,11 @@ describe('sincronização de pedidos entre instâncias', () => {
 
   it('usa uma única consulta para eventos concorrentes de recuperação', async () => {
     const persistence = new InMemoryOrderPersistence();
-    const injector = createOrderInjector(persistence, 'customer', new FakeBroadcastChannelHub().factory);
+    const injector = createOrderInjector(
+      persistence,
+      'customer',
+      new FakeBroadcastChannelHub().factory,
+    );
     const repository = injector.get(MockOrderRepository);
     await repository.initialize();
     const initialListCalls = persistence.listCalls;
@@ -273,7 +317,10 @@ describe('sincronização de pedidos entre instâncias', () => {
   });
 });
 
-function persistPaymentUpdate(persistence: InMemoryOrderPersistence, order: Pick<OrderSummary, 'id' | 'revision'>) {
+function persistPaymentUpdate(
+  persistence: InMemoryOrderPersistence,
+  order: Pick<OrderSummary, 'id' | 'revision'>,
+) {
   return persistence.update(order.id, order.revision, (current) => ({
     changed: true,
     order: { ...current, paymentStatus: 'approved', revision: current.revision + 1 },

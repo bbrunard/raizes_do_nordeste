@@ -111,52 +111,49 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
     });
   }
 
-    async listNotifications(): Promise<readonly AdminNotificationRecord[]> {
+  async listNotifications(): Promise<readonly AdminNotificationRecord[]> {
     return this.withStore(NOTIFICATIONS_STORE, 'readonly', (store, finish) => {
       const request = store.getAll() as IDBRequest<AdminNotificationRecord[]>;
       request.onsuccess = () => finish(request.result);
     });
   }
 
-      async saveNotification(notification: AdminNotificationRecord): Promise<void> {
-        await this.withStore(NOTIFICATIONS_STORE, 'readwrite', (store, finish) => {
-          const request = store.get(notification.id);
+  async saveNotification(notification: AdminNotificationRecord): Promise<void> {
+    await this.withStore(NOTIFICATIONS_STORE, 'readwrite', (store, finish) => {
+      const request = store.get(notification.id);
 
-          request.onsuccess = () => {
-            if (request.result === undefined) {
-              store.add(notification);
-            }
+      request.onsuccess = () => {
+        if (request.result === undefined) {
+          store.add(notification);
+        }
 
-            finish(undefined);
-          };
-        });
-      }
+        finish(undefined);
+      };
+    });
+  }
 
-      async markNotificationsRead(
-        categories: readonly AdminNotificationCategory[],
-        readAt: string,
-      ): Promise<void> {
-        if (categories.length === 0) return;
+  async markNotificationsRead(
+    categories: readonly AdminNotificationCategory[],
+    readAt: string,
+  ): Promise<void> {
+    if (categories.length === 0) return;
 
-        const categorySet = new Set(categories);
+    const categorySet = new Set(categories);
 
-        await this.withStore(NOTIFICATIONS_STORE, 'readwrite', (store, finish) => {
-          const request = store.getAll() as IDBRequest<AdminNotificationRecord[]>;
+    await this.withStore(NOTIFICATIONS_STORE, 'readwrite', (store, finish) => {
+      const request = store.getAll() as IDBRequest<AdminNotificationRecord[]>;
 
-          request.onsuccess = () => {
-            for (const notification of request.result) {
-              if (
-                categorySet.has(notification.category) &&
-                notification.readAt === undefined
-              ) {
-                store.put({ ...notification, readAt });
-              }
-            }
+      request.onsuccess = () => {
+        for (const notification of request.result) {
+          if (categorySet.has(notification.category) && notification.readAt === undefined) {
+            store.put({ ...notification, readAt });
+          }
+        }
 
-            finish(undefined);
-          };
-        });
-      }
+        finish(undefined);
+      };
+    });
+  }
 
   private async migrateMissingRevisions(): Promise<void> {
     await this.withStore(ORDERS_STORE, 'readwrite', (store, finish) => {
@@ -203,10 +200,7 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
           store.createIndex('origin', 'origin', { unique: false });
         }
 
-        if (
-          oldVersion < 3 &&
-          !database.objectStoreNames.contains(NOTIFICATIONS_STORE)
-        ) {
+        if (oldVersion < 3 && !database.objectStoreNames.contains(NOTIFICATIONS_STORE)) {
           database.createObjectStore(NOTIFICATIONS_STORE, { keyPath: 'id' });
         }
       };
@@ -219,7 +213,8 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
         database.onversionchange = () => database.close();
         resolve(database);
       };
-      request.onerror = () => reject(this.asStorageError('Falha ao abrir o banco de pedidos.', request.error));
+      request.onerror = () =>
+        reject(this.asStorageError('Falha ao abrir o banco de pedidos.', request.error));
       request.onblocked = () => {
         blocked = true;
         reject(new OrderStorageError('A atualização do banco está bloqueada por outra aba.'));
@@ -233,8 +228,8 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
   }
 
   private async withStore<T>(
-  storeName: string,
-  mode: IDBTransactionMode,
+    storeName: string,
+    mode: IDBTransactionMode,
     work: (
       store: IDBObjectStore,
       finish: (result: T) => void,
@@ -276,10 +271,20 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
         }
       };
       transaction.onerror = () => {
-        reject(this.asStorageError('Falha de leitura ou escrita no banco de pedidos.', transaction.error ?? transactionError));
+        reject(
+          this.asStorageError(
+            'Falha de leitura ou escrita no banco de pedidos.',
+            transaction.error ?? transactionError,
+          ),
+        );
       };
       transaction.onabort = () => {
-        reject(this.asStorageError('A transação de pedidos foi cancelada.', transaction.error ?? transactionError));
+        reject(
+          this.asStorageError(
+            'A transação de pedidos foi cancelada.',
+            transaction.error ?? transactionError,
+          ),
+        );
       };
 
       try {
@@ -307,4 +312,3 @@ export class IndexedDbOrderPersistence implements OrderPersistence {
       : new OrderStorageError(message, cause === undefined ? undefined : { cause });
   }
 }
-

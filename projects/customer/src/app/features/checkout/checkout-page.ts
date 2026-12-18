@@ -38,7 +38,8 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
       <rnd-alert tone="info" class="checkout-alert">
         <strong>Dica de fidelidade:</strong>
         <a routerLink="/entrar" [queryParams]="{ redirect: '/checkout' }">entre na conta demo</a>
-        para vincular este pedido ao seu histórico e acumular pontos quando a retirada for concluída.
+        para vincular este pedido ao seu histórico e acumular pontos quando a retirada for
+        concluída.
       </rnd-alert>
     }
 
@@ -48,8 +49,8 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
         <span class="payment-result__eyebrow">Pagamento inconclusivo</span>
         <h2>Estamos verificando o pagamento de {{ order.id }}.</h2>
         <p>
-          Novas tentativas de cobrança estão bloqueadas para evitar duplicidade. Confirme o resultado
-          desta transação simulada antes de prosseguir.
+          Novas tentativas de cobrança estão bloqueadas para evitar duplicidade. Confirme o
+          resultado desta transação simulada antes de prosseguir.
         </p>
 
         <div class="checkout-actions">
@@ -105,11 +106,17 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
         }
 
         <div class="checkout-actions">
-          <rnd-button (click)="retryPayment()">Tentar novamente no pedido {{ declined.id }}</rnd-button>
-          <a class="checkout-action checkout-action--secondary" [routerLink]="['/pedidos', declined.id]"
+          <rnd-button (click)="retryPayment()"
+            >Tentar novamente no pedido {{ declined.id }}</rnd-button
+          >
+          <a
+            class="checkout-action checkout-action--secondary"
+            [routerLink]="['/pedidos', declined.id]"
             >Ver acompanhamento</a
           >
-          <rnd-button variant="tertiary" (click)="dismissDeclined()">Iniciar novo pedido</rnd-button>
+          <rnd-button variant="tertiary" (click)="dismissDeclined()"
+            >Iniciar novo pedido</rnd-button
+          >
         </div>
       </section>
     } @else if (cart.lines().length) {
@@ -174,7 +181,9 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
                 (ngModelChange)="onLocationChange($event)"
               >
                 @for (unit of locations.activeLocations(); track unit.id) {
-                  <option [value]="unit.id">{{ unit.name }} ({{ unit.city }}/{{ unit.state }})</option>
+                  <option [value]="unit.id">
+                    {{ unit.name }} ({{ unit.city }}/{{ unit.state }})
+                  </option>
                 }
               </select>
             </label>
@@ -300,11 +309,7 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
             <p class="form-error" role="alert">{{ formError() }}</p>
           }
 
-          <rnd-button
-            size="large"
-            type="submit"
-            [disabled]="unavailableLines().length > 0"
-          >
+          <rnd-button size="large" type="submit" [disabled]="unavailableLines().length > 0">
             Criar pedido · {{ format(totalInCents()) }}
           </rnd-button>
         </form>
@@ -501,7 +506,9 @@ export class CheckoutPage {
       );
 
       this.dismissedDeclinedOrderId.set('');
-      if (!(await this.orders.simulatePayment(order.id, this.paymentResult(), this.paymentMethod()))) {
+      if (
+        !(await this.orders.simulatePayment(order.id, this.paymentResult(), this.paymentMethod()))
+      ) {
         this.formError.set('Não foi possível concluir a simulação do pagamento.');
         return;
       }
@@ -511,7 +518,9 @@ export class CheckoutPage {
         void this.router.navigate(['/pedidos', order.id]);
       }
     } catch {
-      this.formError.set('Não foi possível salvar o pedido demonstrativo. Confira os dados e tente novamente.');
+      this.formError.set(
+        'Não foi possível salvar o pedido demonstrativo. Confira os dados e tente novamente.',
+      );
     }
   }
 

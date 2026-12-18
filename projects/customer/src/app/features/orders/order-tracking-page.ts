@@ -95,9 +95,7 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
                 estorno será necessário:
               </p>
               <div class="late-payment-actions">
-                <rnd-button
-                  size="compact"
-                  (click)="resolveLateInconclusive(current.id, 'approved')"
+                <rnd-button size="compact" (click)="resolveLateInconclusive(current.id, 'approved')"
                   >Simular aprovação posterior</rnd-button
                 >
                 <rnd-button
@@ -155,11 +153,18 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
             <p>{{ substitution.reason }}</p>
             <div class="substitution-comparison">
               <span>{{ substitution.originalProductName }}</span>
-              <span aria-hidden="true">{{ substitution.kind === 'add_product' || substitution.kind === 'add_modifiers' ? '+' : '→' }}</span>
+              <span aria-hidden="true">{{
+                substitution.kind === 'add_product' || substitution.kind === 'add_modifiers'
+                  ? '+'
+                  : '→'
+              }}</span>
               <strong>{{ substitution.suggestedProductName }}</strong>
             </div>
             @if (substitution.selectedOptions?.length) {
-              <p>Adicionais selecionados: {{ selectedOptionsLabel(substitution.selectedOptions ?? []) }}</p>
+              <p>
+                Adicionais selecionados:
+                {{ selectedOptionsLabel(substitution.selectedOptions ?? []) }}
+              </p>
             }
             <p class="substitution-price">
               Valor da alteração:
@@ -171,13 +176,17 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
               }
             </p>
             @if (substitution.status === 'pending') {
-              <p>Aguardando análise e decisão da equipe administrativa. O pedido ainda não foi alterado.</p>
-            } @else if (substitution.status === 'declined' && substitution.kind) {
-              <p class="substitution-result">Solicitação recusada pelo Admin. Os itens e valores originais do pedido foram mantidos.</p>
-            } @else if (substitution.status === 'accepted' && substitution.kind) {
-              <p class="substitution-result">
-                Solicitação aprovada pelo Admin.
+              <p>
+                Aguardando análise e decisão da equipe administrativa. O pedido ainda não foi
+                alterado.
               </p>
+            } @else if (substitution.status === 'declined' && substitution.kind) {
+              <p class="substitution-result">
+                Solicitação recusada pelo Admin. Os itens e valores originais do pedido foram
+                mantidos.
+              </p>
+            } @else if (substitution.status === 'accepted' && substitution.kind) {
+              <p class="substitution-result">Solicitação aprovada pelo Admin.</p>
             }
           </section>
         }
@@ -199,7 +208,11 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
           @if (proposalKind() !== 'add_product') {
             <label>
               Produto do pedido
-              <select class="select" [value]="proposalItemKey()" (change)="selectProposalItem($event)">
+              <select
+                class="select"
+                [value]="proposalItemKey()"
+                (change)="selectProposalItem($event)"
+              >
                 <option value="">Selecione um produto</option>
                 @for (item of current.items ?? []; track item.key) {
                   <option [value]="item.key">{{ item.quantity }} × {{ item.product.name }}</option>
@@ -211,7 +224,11 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
           @if (proposalKind() !== 'add_modifiers') {
             <label>
               {{ proposalKind() === 'replace' ? 'Produto substituto' : 'Produto adicional' }}
-              <select class="select" [value]="proposalProductId()" (change)="selectProposalProduct($event)">
+              <select
+                class="select"
+                [value]="proposalProductId()"
+                (change)="selectProposalProduct($event)"
+              >
                 <option value="">Selecione um produto</option>
                 @for (product of availableProposalProducts(current); track product.id) {
                   <option [value]="product.id">
@@ -242,8 +259,12 @@ const TRACKING_STEPS: readonly TrackingStep[] = [
                 <fieldset>
                   <legend>
                     {{ group.name }}
-                    @if (group.required) { (obrigatório) }
-                    @if (group.maxSelections) { · máximo {{ group.maxSelections }} }
+                    @if (group.required) {
+                      (obrigatório)
+                    }
+                    @if (group.maxSelections) {
+                      · máximo {{ group.maxSelections }}
+                    }
                   </legend>
                   @for (option of group.options; track option.id) {
                     @if (!isExistingOption(option.id)) {
@@ -528,10 +549,7 @@ export class OrderTrackingPage {
     if (!product || !Number.isSafeInteger(product.priceInCents)) return null;
     const selected = this.selectedProposalOptions(product);
     if (!selected) return null;
-    const optionsPrice = selected.reduce(
-      (sum, option) => sum + option.additionalPriceInCents,
-      0,
-    );
+    const optionsPrice = selected.reduce((sum, option) => sum + option.additionalPriceInCents, 0);
     const kind = this.proposalKind();
     const item = this.proposalItem();
     const unitDifference =
@@ -540,8 +558,7 @@ export class OrderTrackingPage {
         : kind === 'add_modifiers'
           ? optionsPrice
           : (product.priceInCents ?? 0) + optionsPrice;
-    const quantity =
-      kind === 'add_product' ? this.proposalQuantity() : (item?.quantity ?? 0);
+    const quantity = kind === 'add_product' ? this.proposalQuantity() : (item?.quantity ?? 0);
     if (!quantity || !Number.isSafeInteger(unitDifference * quantity)) return null;
     return { unit: unitDifference, total: unitDifference * quantity, quantity };
   });
@@ -616,16 +633,15 @@ export class OrderTrackingPage {
     const checked = (event.target as HTMLInputElement).checked;
     this.proposalOptionIds.update((ids) => {
       if (!checked) return ids.filter((id) => id !== option.id);
-      const withoutGroup = group.selection === 'single'
-        ? ids.filter(
-            (id) => !group.options.some((candidate) => candidate.id === id),
-          )
-        : [...ids];
+      const withoutGroup =
+        group.selection === 'single'
+          ? ids.filter((id) => !group.options.some((candidate) => candidate.id === id))
+          : [...ids];
       if (withoutGroup.includes(option.id)) return withoutGroup;
       if (
         group.maxSelections !== undefined &&
-        withoutGroup.filter((id) => group.options.some((candidate) => candidate.id === id)).length >=
-          group.maxSelections
+        withoutGroup.filter((id) => group.options.some((candidate) => candidate.id === id))
+          .length >= group.maxSelections
       ) {
         return ids;
       }
@@ -673,9 +689,7 @@ export class OrderTrackingPage {
     return true;
   }
 
-  private selectedProposalOptions(
-    product: Product,
-  ): readonly SelectedProductOption[] | undefined {
+  private selectedProposalOptions(product: Product): readonly SelectedProductOption[] | undefined {
     const selectedIds = this.proposalOptionIds();
     if (new Set(selectedIds).size !== selectedIds.length) return undefined;
     const options: SelectedProductOption[] = [];
@@ -816,7 +830,10 @@ export class OrderTrackingPage {
     }
   }
 
-  protected async resolveLateInconclusive(orderId: string, result: 'approved' | 'declined'): Promise<void> {
+  protected async resolveLateInconclusive(
+    orderId: string,
+    result: 'approved' | 'declined',
+  ): Promise<void> {
     try {
       if (await this.orderService.resolveInconclusivePayment(orderId, result)) {
         this.actionFeedback.set(

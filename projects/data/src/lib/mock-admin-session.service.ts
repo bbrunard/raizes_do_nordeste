@@ -22,7 +22,8 @@ export const ADMIN_ROLE_PROFILES: readonly AdminRoleProfile[] = [
     label: 'Cozinha',
     code: 'CZ',
     actorName: 'Marcos (Cozinha · demo)',
-    description: 'Fila de preparo dos pedidos e controle da disponibilidade de produtos por unidade.',
+    description:
+      'Fila de preparo dos pedidos e controle da disponibilidade de produtos por unidade.',
   },
   {
     role: 'manager',
@@ -49,11 +50,7 @@ export const ROLE_PERMISSION_MAP: Readonly<Record<AdminRole, readonly AdminPermi
     'manage_substitutions',
   ],
 
-  kitchen: [
-    'view_overview',
-    'advance_kitchen',
-    'manage_catalog',
-  ],
+  kitchen: ['view_overview', 'advance_kitchen', 'manage_catalog'],
 
   manager: [
     'view_overview',

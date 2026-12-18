@@ -9,7 +9,6 @@ import {
   AdminNotificationRecord,
 } from '../data/src/lib/order-persistence';
 
-
 export class InMemoryOrderPersistence implements OrderPersistence {
   private readonly notifications = new Map<string, AdminNotificationRecord>();
   private readonly records = new Map<string, OrderSummary>();
@@ -42,16 +41,16 @@ export class InMemoryOrderPersistence implements OrderPersistence {
   }
 
   async seed(orders: readonly OrderSummary[]): Promise<readonly OrderSummary[]> {
-  this.fail('seed');
+    this.fail('seed');
 
-  const inserted: OrderSummary[] = [];
+    const inserted: OrderSummary[] = [];
 
-  for (const order of orders) {
-    if (this.records.has(order.id)) continue;
+    for (const order of orders) {
+      if (this.records.has(order.id)) continue;
 
-    this.records.set(order.id, order);
-    inserted.push(order);
-  }
+      this.records.set(order.id, order);
+      inserted.push(order);
+    }
 
     return inserted;
   }
@@ -72,35 +71,32 @@ export class InMemoryOrderPersistence implements OrderPersistence {
   }
 
   async listNotifications(): Promise<readonly AdminNotificationRecord[]> {
-  return [...this.notifications.values()].map((notification) => ({
-    ...notification,
-  }));
-}
+    return [...this.notifications.values()].map((notification) => ({
+      ...notification,
+    }));
+  }
 
-async saveNotification(notification: AdminNotificationRecord): Promise<void> {
-  if (this.notifications.has(notification.id)) return;
+  async saveNotification(notification: AdminNotificationRecord): Promise<void> {
+    if (this.notifications.has(notification.id)) return;
 
-  this.notifications.set(notification.id, { ...notification });
-}
+    this.notifications.set(notification.id, { ...notification });
+  }
 
-async markNotificationsRead(
-  categories: readonly AdminNotificationCategory[],
-  readAt: string,
-): Promise<void> {
-  const categorySet = new Set(categories);
+  async markNotificationsRead(
+    categories: readonly AdminNotificationCategory[],
+    readAt: string,
+  ): Promise<void> {
+    const categorySet = new Set(categories);
 
-  for (const [id, notification] of this.notifications) {
-    if (
-      categorySet.has(notification.category) &&
-      notification.readAt === undefined
-    ) {
-      this.notifications.set(id, {
-        ...notification,
-        readAt,
-      });
+    for (const [id, notification] of this.notifications) {
+      if (categorySet.has(notification.category) && notification.readAt === undefined) {
+        this.notifications.set(id, {
+          ...notification,
+          readAt,
+        });
+      }
     }
   }
-}
 
   private fail(operation: NonNullable<InMemoryOrderPersistence['failNextOperation']>): void {
     if (this.failNextOperation !== operation) return;

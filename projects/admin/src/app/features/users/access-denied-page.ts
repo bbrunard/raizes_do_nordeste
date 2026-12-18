@@ -19,8 +19,8 @@ import { RndAlert, RndButton } from '@raizes/ui';
     </div>
 
     <rnd-alert tone="warning">
-      <strong>Simulação de front-end.</strong> Este bloqueio demonstra a separação de papéis
-      exigida pelo estudo de caso. Em produção, a autorização deve ser validada também no servidor.
+      <strong>Simulação de front-end.</strong> Este bloqueio demonstra a separação de papéis exigida
+      pelo estudo de caso. Em produção, a autorização deve ser validada também no servidor.
     </rnd-alert>
 
     <div class="denied-actions">

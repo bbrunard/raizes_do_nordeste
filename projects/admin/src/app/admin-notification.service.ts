@@ -1,4 +1,3 @@
-
 import { computed, effect, inject, Injectable, OnDestroy, signal } from '@angular/core';
 import {
   AdminNotificationCategory,
@@ -26,8 +25,7 @@ export class AdminNotificationService implements OnDestroy {
   private readonly changeChannel = inject(OrderChangeChannel);
 
   private readonly ready = signal(false);
-  private readonly mutableNotifications =
-    signal<readonly AdminNotificationRecord[]>([]);
+  private readonly mutableNotifications = signal<readonly AdminNotificationRecord[]>([]);
 
   readonly notifications = this.mutableNotifications.asReadonly();
 
@@ -37,9 +35,7 @@ export class AdminNotificationService implements OnDestroy {
   private readonly stopListening: () => void;
 
   readonly unreadCounts = computed(() => {
-    const orders = new Map(
-      this.repository.orders().map((order) => [order.id, order]),
-    );
+    const orders = new Map(this.repository.orders().map((order) => [order.id, order]));
 
     return Object.fromEntries(
       CATEGORIES.map((category) => [
@@ -77,15 +73,11 @@ export class AdminNotificationService implements OnDestroy {
       this.initialization = (async () => {
         await this.repository.initialize();
 
-        this.mutableNotifications.set(
-          await this.persistence.listNotifications(),
-        );
+        this.mutableNotifications.set(await this.persistence.listNotifications());
 
         // O estado já existente é a referência inicial.
         // Não deve gerar notificações retroativas.
-        this.previousOrders = new Map(
-          this.repository.orders().map((order) => [order.id, order]),
-        );
+        this.previousOrders = new Map(this.repository.orders().map((order) => [order.id, order]));
 
         this.ready.set(true);
       })().catch((error: unknown) => {
@@ -97,24 +89,17 @@ export class AdminNotificationService implements OnDestroy {
     await this.initialization;
   }
 
-  async markAsRead(
-    categories: readonly AdminNotificationCategory[],
-  ): Promise<void> {
+  async markAsRead(categories: readonly AdminNotificationCategory[]): Promise<void> {
     if (categories.length === 0) return;
 
-    await this.persistence.markNotificationsRead(
-      categories,
-      new Date().toISOString(),
-    );
+    await this.persistence.markNotificationsRead(categories, new Date().toISOString());
 
     this.changeChannel.publishNotificationUpdate();
     await this.refreshNotifications();
   }
 
   async refreshNotifications(): Promise<void> {
-    this.mutableNotifications.set(
-      await this.persistence.listNotifications(),
-    );
+    this.mutableNotifications.set(await this.persistence.listNotifications());
   }
 
   async waitForProcessing(): Promise<void> {
@@ -135,9 +120,7 @@ export class AdminNotificationService implements OnDestroy {
       });
   }
 
-  private async detectTransitions(
-    orders: readonly OrderSummary[],
-  ): Promise<void> {
+  private async detectTransitions(orders: readonly OrderSummary[]): Promise<void> {
     const nextOrders = new Map(orders.map((order) => [order.id, order]));
     const createdNotifications: AdminNotificationRecord[] = [];
 
@@ -147,9 +130,7 @@ export class AdminNotificationService implements OnDestroy {
       const previous = this.previousOrders.get(order.id);
 
       for (const category of CATEGORIES) {
-        if (
-          this.enteredCategory(category, previous, order)
-        ) {
+        if (this.enteredCategory(category, previous, order)) {
           createdNotifications.push({
             id: `${category}:${order.id}:${order.revision}`,
             category,
@@ -181,27 +162,17 @@ export class AdminNotificationService implements OnDestroy {
   ): boolean {
     switch (category) {
       case 'order_review':
-        return (
-          this.isWaitingForReview(current) &&
-          !this.isWaitingForReview(previous)
-        );
+        return this.isWaitingForReview(current) && !this.isWaitingForReview(previous);
 
       case 'payment_verification':
-        return (
-          this.isWaitingForPayment(current) &&
-          !this.isWaitingForPayment(previous)
-        );
+        return this.isWaitingForPayment(current) && !this.isWaitingForPayment(previous);
 
       case 'kitchen':
-        return (
-          current.status === 'confirmed' &&
-          previous?.status !== 'confirmed'
-        );
+        return current.status === 'confirmed' && previous?.status !== 'confirmed';
 
       case 'substitutions':
         return (
-          current.substitution?.status === 'pending' &&
-          previous?.substitution?.status !== 'pending'
+          current.substitution?.status === 'pending' && previous?.substitution?.status !== 'pending'
         );
 
       case 'refunds':
@@ -213,22 +184,23 @@ export class AdminNotificationService implements OnDestroy {
   }
 
   private isWaitingForReview(order?: OrderSummary): boolean {
-    return !!order &&
+    return (
+      !!order &&
       order.status === 'awaiting_review' &&
       order.paymentStatus === 'approved' &&
-      order.substitution?.status !== 'pending';
+      order.substitution?.status !== 'pending'
+    );
   }
 
   private isWaitingForPayment(order?: OrderSummary): boolean {
-    return !!order &&
+    return (
+      !!order &&
       order.status === 'awaiting_review' &&
-      ['processing', 'inconclusive'].includes(order.paymentStatus);
+      ['processing', 'inconclusive'].includes(order.paymentStatus)
+    );
   }
 
-  private isActive(
-    category: AdminNotificationCategory,
-    order?: OrderSummary,
-  ): boolean {
+  private isActive(category: AdminNotificationCategory, order?: OrderSummary): boolean {
     if (!order || order.origin === 'admin_demo') return false;
 
     switch (category) {

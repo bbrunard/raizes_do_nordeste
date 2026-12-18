@@ -108,9 +108,7 @@ export class MockLocationService {
     const address = input.address.trim();
     if (!name || !city || state.length !== 2 || !address) return null;
 
-    const slug = `${city}-${Date.now()}`
-      .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-');
+    const slug = `${city}-${Date.now()}`.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
     const created: StoreLocation = {
       ...input,
       id: `${slug}-demo`,

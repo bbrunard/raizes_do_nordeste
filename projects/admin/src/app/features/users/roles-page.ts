@@ -100,19 +100,71 @@ export class RolesPage {
   protected readonly session = inject(MockAdminSessionService);
 
   protected readonly rows: readonly PermissionRow[] = [
-    { action: 'Consultar visão geral', scope: 'Indicadores da operação', permission: 'view_overview' },
-    { action: 'Consultar pedidos', scope: 'Fila de conferência e retirada', permission: 'view_orders' },
-    { action: 'Confirmar pedido pago', scope: 'Enviar pedido conferido à cozinha', permission: 'confirm_order' },
-    { action: 'Confirmar retirada do pedido', scope: 'Concluir pedido e creditar pontos', permission: 'confirm_pickup' },
-    { action: 'Avançar preparo na cozinha', scope: 'Confirmado → em preparo → pronto', permission: 'advance_kitchen' },
-    { action: 'Gerenciar substituições', scope: 'Registrar aceite ou recusa', permission: 'manage_substitutions' },
-    { action: 'Cancelar pedido', scope: 'Com motivo e registro em auditoria', permission: 'cancel_order' },
-    { action: 'Processar estornos', scope: 'Análise e estorno parcial/total', permission: 'manage_refunds' },
-    { action: 'Gerir catálogo e disponibilidade', scope: 'Disponibilidade por unidade', permission: 'manage_catalog' },
-    { action: 'Gerir unidades da rede', scope: 'Ativar/pausar/criar unidades', permission: 'manage_locations' },
-    { action: 'Gerenciar usuários e permissões', scope: 'Acesso administrativo global', permission: 'manage_users' },
-    { action: 'Consultar auditoria', scope: 'Histórico detalhado de ações', permission: 'view_audit' },
-    { action: 'Consultar receita demonstrativa', scope: 'Visualização dos valores de pedidos com pagamento aprovado', permission: 'view_revenue', },
+    {
+      action: 'Consultar visão geral',
+      scope: 'Indicadores da operação',
+      permission: 'view_overview',
+    },
+    {
+      action: 'Consultar pedidos',
+      scope: 'Fila de conferência e retirada',
+      permission: 'view_orders',
+    },
+    {
+      action: 'Confirmar pedido pago',
+      scope: 'Enviar pedido conferido à cozinha',
+      permission: 'confirm_order',
+    },
+    {
+      action: 'Confirmar retirada do pedido',
+      scope: 'Concluir pedido e creditar pontos',
+      permission: 'confirm_pickup',
+    },
+    {
+      action: 'Avançar preparo na cozinha',
+      scope: 'Confirmado → em preparo → pronto',
+      permission: 'advance_kitchen',
+    },
+    {
+      action: 'Gerenciar substituições',
+      scope: 'Registrar aceite ou recusa',
+      permission: 'manage_substitutions',
+    },
+    {
+      action: 'Cancelar pedido',
+      scope: 'Com motivo e registro em auditoria',
+      permission: 'cancel_order',
+    },
+    {
+      action: 'Processar estornos',
+      scope: 'Análise e estorno parcial/total',
+      permission: 'manage_refunds',
+    },
+    {
+      action: 'Gerir catálogo e disponibilidade',
+      scope: 'Disponibilidade por unidade',
+      permission: 'manage_catalog',
+    },
+    {
+      action: 'Gerir unidades da rede',
+      scope: 'Ativar/pausar/criar unidades',
+      permission: 'manage_locations',
+    },
+    {
+      action: 'Gerenciar usuários e permissões',
+      scope: 'Acesso administrativo global',
+      permission: 'manage_users',
+    },
+    {
+      action: 'Consultar auditoria',
+      scope: 'Histórico detalhado de ações',
+      permission: 'view_audit',
+    },
+    {
+      action: 'Consultar receita demonstrativa',
+      scope: 'Visualização dos valores de pedidos com pagamento aprovado',
+      permission: 'view_revenue',
+    },
   ];
 
   protected isAllowed(role: AdminRole, permission: AdminPermission): boolean {

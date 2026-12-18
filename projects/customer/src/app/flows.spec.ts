@@ -86,9 +86,21 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     const orders = TestBed.inject(MockOrderService);
     const fortaleza = DEMONSTRATION_LOCATIONS[1];
 
-    await expect(orders.create('Cliente', 'cliente@exemplo.invalid', '', 'pix', 0, [], DEMONSTRATION_LOCATIONS[0], 'pickup')).rejects.toThrow();
+    await expect(
+      orders.create(
+        'Cliente',
+        'cliente@exemplo.invalid',
+        '',
+        'pix',
+        0,
+        [],
+        DEMONSTRATION_LOCATIONS[0],
+        'pickup',
+      ),
+    ).rejects.toThrow();
 
-    await expect(orders.create(
+    await expect(
+      orders.create(
         'Cliente',
         'cliente@exemplo.invalid',
         '',
@@ -97,9 +109,11 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
         [sampleCartLine(0)],
         DEMONSTRATION_LOCATIONS[0],
         'pickup',
-      )).rejects.toThrow();
+      ),
+    ).rejects.toThrow();
 
-    await expect(orders.create(
+    await expect(
+      orders.create(
         'Cliente',
         'email-invalido',
         '',
@@ -108,9 +122,11 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
         [sampleCartLine(0)],
         DEMONSTRATION_LOCATIONS[0],
         'pickup',
-      )).rejects.toThrow();
+      ),
+    ).rejects.toThrow();
 
-    await expect(orders.create(
+    await expect(
+      orders.create(
         'Cliente',
         'cliente@exemplo.invalid',
         '',
@@ -120,7 +136,8 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
         fortaleza,
         'delivery',
         { street: 'Rua A', number: '10', neighborhood: 'Centro' },
-      )).rejects.toThrow();
+      ),
+    ).rejects.toThrow();
 
     expect(orders.orders().filter((order) => order.origin === 'customer')).toHaveLength(0);
   });
@@ -165,7 +182,9 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
 
     const cheaper = service.findById('RN-DEMO-203') as AdminOrder;
     const cheaperOriginalTotal = cheaper.totalInCents;
-    expect(await service.recordSubstitutionDecision(cheaper.id, 'accepted', 'attendant')).toBe(true);
+    expect(await service.recordSubstitutionDecision(cheaper.id, 'accepted', 'attendant')).toBe(
+      true,
+    );
     const updatedCheaper = service.findById(cheaper.id) as AdminOrder;
     expect(updatedCheaper.totalInCents).toBe(cheaperOriginalTotal - 200);
     expect(updatedCheaper.paymentAmountInCents).toBe(cheaperOriginalTotal);
@@ -204,7 +223,9 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
       }),
     ).toBe(true);
     expect(orders.findById(cheaperOrder.id)?.substitution?.priceDifferenceInCents).toBe(-200);
-    expect(await admin.recordSubstitutionDecision(cheaperOrder.id, 'accepted', 'attendant')).toBe(true);
+    expect(await admin.recordSubstitutionDecision(cheaperOrder.id, 'accepted', 'attendant')).toBe(
+      true,
+    );
 
     const cheaperResult = orders.findById(cheaperOrder.id);
     expect(cheaperResult?.subtotalInCents).toBe(3200);
@@ -242,7 +263,9 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
       }),
     ).toBe(true);
     expect(orders.findById(pricierOrder.id)?.substitution?.priceDifferenceInCents).toBe(600);
-    expect(await admin.recordSubstitutionDecision(pricierOrder.id, 'accepted', 'attendant')).toBe(true);
+    expect(await admin.recordSubstitutionDecision(pricierOrder.id, 'accepted', 'attendant')).toBe(
+      true,
+    );
 
     const pricierResult = orders.findById(pricierOrder.id);
     expect(pricierResult?.subtotalInCents).toBe(2400);
@@ -264,15 +287,18 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     const cuscuzLine: CartLine = {
       key: 'customer-add-modifiers-line',
       product: cuscuz,
-      selectedOptions: requiredGroup && requiredOption
-        ? [{
-            groupId: requiredGroup.id,
-            groupName: requiredGroup.name,
-            optionId: requiredOption.id,
-            optionName: requiredOption.name,
-            additionalPriceInCents: requiredOption.additionalPriceInCents,
-          }]
-        : [],
+      selectedOptions:
+        requiredGroup && requiredOption
+          ? [
+              {
+                groupId: requiredGroup.id,
+                groupName: requiredGroup.name,
+                optionId: requiredOption.id,
+                optionName: requiredOption.name,
+                additionalPriceInCents: requiredOption.additionalPriceInCents,
+              },
+            ]
+          : [],
       note: '',
       quantity: 2,
       unitPriceInCents,
@@ -298,9 +324,9 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
       }),
     ).toBe(true);
     expect(orders.findById(addOnOrder.id)?.substitution?.priceDifferenceInCents).toBe(550);
-    expect(
-      await admin.recordSubstitutionDecision(addOnOrder.id, 'accepted', 'attendant'),
-    ).toBe(true);
+    expect(await admin.recordSubstitutionDecision(addOnOrder.id, 'accepted', 'attendant')).toBe(
+      true,
+    );
     const updatedAddOnOrder = orders.findById(addOnOrder.id);
     expect(updatedAddOnOrder?.items?.[0].selectedOptions).toHaveLength(3);
     expect(updatedAddOnOrder?.totalInCents).toBe(addOnTotal + 1100);
@@ -352,9 +378,9 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
         productId: SAMPLE_PRODUCTS[4].id,
       }),
     ).toBe(true);
-    expect(
-      await admin.recordSubstitutionDecision(rejectedOrder.id, 'declined', 'attendant'),
-    ).toBe(true);
+    expect(await admin.recordSubstitutionDecision(rejectedOrder.id, 'declined', 'attendant')).toBe(
+      true,
+    );
     const declined = orders.findById(rejectedOrder.id);
     expect(declined?.substitution?.status).toBe('declined');
     expect(declined?.items?.[0].product.id).toBe(rejectedLine.product.id);
@@ -367,21 +393,31 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     const original = service.findById('RN-DEMO-203') as AdminOrder;
     const oldTotal = original.totalInCents;
 
-    expect(await service.recordSubstitutionDecision('RN-DEMO-203', 'accepted', 'kitchen')).toBe(false);
-    expect(await service.recordSubstitutionDecision(original.id, 'declined', 'attendant')).toBe(true);
+    expect(await service.recordSubstitutionDecision('RN-DEMO-203', 'accepted', 'kitchen')).toBe(
+      false,
+    );
+    expect(await service.recordSubstitutionDecision(original.id, 'declined', 'attendant')).toBe(
+      true,
+    );
     const updated = service.findById(original.id) as AdminOrder;
-    expect(updated.items?.some((item) => item.product.name === 'Tapioca de queijo coalho')).toBe(false);
+    expect(updated.items?.some((item) => item.product.name === 'Tapioca de queijo coalho')).toBe(
+      false,
+    );
     expect(updated.totalInCents).toBeLessThan(oldTotal);
     expect(updated.refundStatus).toBe('requested');
 
     expect(await service.beginRefund(original.id, 'manager')).toBe(true);
-    expect(await service.completeRefund(original.id, oldTotal - updated.totalInCents, 'manager')).toBe(true);
+    expect(
+      await service.completeRefund(original.id, oldTotal - updated.totalInCents, 'manager'),
+    ).toBe(true);
     expect(service.findById(original.id)?.refundStatus).toBe('partial');
     expect(await service.beginRefund(original.id, 'manager')).toBe(true);
     expect(await service.completeRefund(original.id, oldTotal, 'manager')).toBe(true);
     expect(service.findById(original.id)?.paymentStatus).toBe('refunded');
 
-    expect(await service.recordSubstitutionDecision('RN-DEMO-207', 'declined', 'attendant')).toBe(true);
+    expect(await service.recordSubstitutionDecision('RN-DEMO-207', 'declined', 'attendant')).toBe(
+      true,
+    );
     expect(service.findById('RN-DEMO-207')?.status).toBe('cancelled');
     expect(service.findById('RN-DEMO-207')?.refundStatus).toBe('requested');
   });
@@ -428,7 +464,10 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     expect(loyalty.getBalance('demo-customer-001')).toBe(455);
 
     const txs = loyalty.getTransactions('demo-customer-001');
-    const ledgerSum = txs.reduce((acc, tx) => acc + (tx.type === 'credit' ? tx.points : -tx.points), 0);
+    const ledgerSum = txs.reduce(
+      (acc, tx) => acc + (tx.type === 'credit' ? tx.points : -tx.points),
+      0,
+    );
     expect(ledgerSum).toBe(loyalty.getBalance('demo-customer-001'));
 
     const redemption = loyalty.redeemReward('demo-customer-001', 'reward-cafe');
@@ -597,13 +636,22 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     expect(await orders.simulatePayment(order.id, 'approved')).toBe(true);
 
     expect(
-      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'preparing' })),
+      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+        ...current,
+        status: 'preparing',
+      })),
     ).toBe(false);
     expect(
-      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'confirmed' })),
+      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+        ...current,
+        status: 'confirmed',
+      })),
     ).toBe(true);
     expect(
-      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({ ...current, status: 'confirmed' })),
+      await repository.update(order.id, repository.findById(order.id)!.revision, (current) => ({
+        ...current,
+        status: 'confirmed',
+      })),
     ).toBe(false);
     expect(orders.findById(order.id)?.status).toBe('confirmed');
     expect(orders.findById(order.id)?.paymentStatus).toBe('approved');
@@ -613,8 +661,14 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
   it('rejects a concurrent duplicate customer cancellation', async () => {
     const orders = TestBed.inject(MockOrderService);
     const order = await orders.create(
-      'Cliente', 'cliente@exemplo.invalid', '', 'pix', 1800, [sampleCartLine(0)],
-      DEMONSTRATION_LOCATIONS[0], 'pickup',
+      'Cliente',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      1800,
+      [sampleCartLine(0)],
+      DEMONSTRATION_LOCATIONS[0],
+      'pickup',
     );
     const outcomes = await Promise.all([
       orders.cancelByCustomer(order.id, 'Desistência 1'),
@@ -629,12 +683,24 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     const orders = TestBed.inject(MockOrderService);
     const repository = TestBed.inject(MockOrderRepository);
     const order = await orders.create(
-      'Cliente', 'cliente@exemplo.invalid', '', 'pix', 1800, [sampleCartLine(0)],
-      DEMONSTRATION_LOCATIONS[0], 'pickup',
+      'Cliente',
+      'cliente@exemplo.invalid',
+      '',
+      'pix',
+      1800,
+      [sampleCartLine(0)],
+      DEMONSTRATION_LOCATIONS[0],
+      'pickup',
     );
     const outcomes = await Promise.all([
-      repository.update(order.id, order.revision, (current) => ({ ...current, paymentStatus: 'approved' })),
-      repository.update(order.id, order.revision, (current) => ({ ...current, paymentStatus: 'declined' })),
+      repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        paymentStatus: 'approved',
+      })),
+      repository.update(order.id, order.revision, (current) => ({
+        ...current,
+        paymentStatus: 'declined',
+      })),
     ]);
     expect(outcomes.filter(Boolean)).toHaveLength(1);
     const persisted = await repository.getById(order.id);
@@ -651,7 +717,9 @@ describe('regras locais e integração de serviços — Rede Raízes do Nordeste
     ]);
     const current = await orders.getById('RN-DEMO-201');
     expect(current?.status === 'cancelled' || current?.status === 'confirmed').toBe(true);
-    expect(outcomes.filter((outcome) => typeof outcome === 'object' ? outcome.ok : outcome)).toHaveLength(1);
+    expect(
+      outcomes.filter((outcome) => (typeof outcome === 'object' ? outcome.ok : outcome)),
+    ).toHaveLength(1);
     if (current?.status === 'confirmed') expect(current.cancellationRequested ?? false).toBe(false);
   });
 

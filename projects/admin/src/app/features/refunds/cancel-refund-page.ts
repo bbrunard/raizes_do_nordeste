@@ -20,8 +20,8 @@ import { AdminNotificationService } from '../../admin-notification.service';
             <span class="order-id">{{ order.id }}</span>
             <h3>{{ order.customerName }}</h3>
             <p class="order-meta">
-              {{ order.storeLocation.city }}/{{ order.storeLocation.state }} ·
-              Pagamento: {{ paymentLabel(order.paymentStatus) }}
+              {{ order.storeLocation.city }}/{{ order.storeLocation.state }} · Pagamento:
+              {{ paymentLabel(order.paymentStatus) }}
             </p>
           </div>
           <rnd-status-badge tone="info">{{ statusLabel(order.status) }}</rnd-status-badge>
@@ -234,7 +234,9 @@ import { AdminNotificationService } from '../../admin-notification.service';
                     size="compact"
                     variant="secondary"
                     [disabled]="!session.can('manage_refunds')"
-                    (click)="completeRefund(order, order.paymentAmountInCents ?? order.totalInCents)"
+                    (click)="
+                      completeRefund(order, order.paymentAmountInCents ?? order.totalInCents)
+                    "
                   >
                     Simular estorno total
                   </rnd-button>
@@ -345,7 +347,11 @@ export class CancelRefundPage {
   protected async beginRefund(order: AdminOrder): Promise<void> {
     try {
       this.feedback.set(
-        await this.service.beginRefund(order.id, this.session.currentRole(), this.session.actorName())
+        (await this.service.beginRefund(
+          order.id,
+          this.session.currentRole(),
+          this.session.actorName(),
+        ))
           ? `Análise de estorno iniciada para ${order.id}.`
           : 'Não foi possível iniciar a análise deste estorno.',
       );
@@ -357,12 +363,12 @@ export class CancelRefundPage {
   protected async completeRefund(order: AdminOrder, amountInCents: number): Promise<void> {
     try {
       this.feedback.set(
-        await this.service.completeRefund(
+        (await this.service.completeRefund(
           order.id,
           amountInCents,
           this.session.currentRole(),
           this.session.actorName(),
-        )
+        ))
           ? `Estado do estorno de ${order.id} atualizado na demonstração.`
           : 'O valor precisa ser maior que o já estornado e não ultrapassar o total pago.',
       );

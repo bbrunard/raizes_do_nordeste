@@ -245,8 +245,9 @@ describe('AdminNotificationService', () => {
       customerName: 'Nome atualizado',
     }));
 
-    expect(service.notifications().filter((item) => item.category === 'payment_verification'))
-      .toHaveLength(1);
+    expect(
+      service.notifications().filter((item) => item.category === 'payment_verification'),
+    ).toHaveLength(1);
   });
 
   it('sincroniza marcação de leitura entre instâncias na mesma origem', async () => {

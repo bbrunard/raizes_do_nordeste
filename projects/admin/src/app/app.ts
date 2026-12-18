@@ -46,14 +46,12 @@ export class App {
   private readonly router = inject(Router);
 
   protected readonly visibleSections = computed(() =>
-  this.sections
-    .map((section) => ({
-      ...section,
-      items: section.items.filter((item) =>
-        this.session.can(item.permission),
-      ),
-    }))
-    .filter((section) => section.items.length > 0),
+    this.sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => this.session.can(item.permission)),
+      }))
+      .filter((section) => section.items.length > 0),
   );
 
   protected readonly sections: readonly { heading: string; items: readonly NavItem[] }[] = [
@@ -61,7 +59,12 @@ export class App {
       heading: 'GESTÃO',
       items: [
         { label: 'Visão geral', path: '/', icon: 'overview', permission: 'view_overview' },
-        { label: 'Produtos e categorias', path: '/catalogo', icon: 'catalog', permission: 'manage_catalog' },
+        {
+          label: 'Produtos e categorias',
+          path: '/catalogo',
+          icon: 'catalog',
+          permission: 'manage_catalog',
+        },
         { label: 'Unidades', path: '/unidades', icon: 'locations', permission: 'manage_locations' },
       ],
     },
@@ -87,7 +90,12 @@ export class App {
     {
       heading: 'ADMINISTRAÇÃO',
       items: [
-        { label: 'Usuários e permissões', path: '/usuarios', icon: 'users', permission: 'manage_users' },
+        {
+          label: 'Usuários e permissões',
+          path: '/usuarios',
+          icon: 'users',
+          permission: 'manage_users',
+        },
         { label: 'Auditoria', path: '/auditoria', icon: 'audit', permission: 'view_audit' },
       ],
     },

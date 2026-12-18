@@ -57,10 +57,7 @@
                 "input": "projects/customer/public"
               }
             ],
-            "styles": [
-              "projects/customer/src/tailwind.css",
-              "projects/customer/src/styles.scss"
-            ]
+            "styles": ["projects/customer/src/tailwind.css", "projects/customer/src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -157,10 +154,7 @@
                 "input": "projects/admin/public"
               }
             ],
-            "styles": [
-              "projects/admin/src/tailwind.css",
-              "projects/admin/src/styles.scss"
-            ]
+            "styles": ["projects/admin/src/tailwind.css", "projects/admin/src/styles.scss"]
           },
           "configurations": {
             "production": {

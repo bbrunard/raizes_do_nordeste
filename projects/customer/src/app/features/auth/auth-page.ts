@@ -37,13 +37,12 @@ import { BrnTabs, BrnTabsContent, BrnTabsList, BrnTabsTrigger } from '@spartan-n
     </rnd-alert>
 
     <section class="auth-card" aria-label="Acesso à conta de demonstração">
-      <div [brnTabs]="activeTab()" (brnTabsChange)="activeTab.set($event === 'register' ? 'register' : 'login')">
+      <div
+        [brnTabs]="activeTab()"
+        (brnTabsChange)="activeTab.set($event === 'register' ? 'register' : 'login')"
+      >
         <div class="auth-tabs" brnTabsList aria-label="Modo de acesso">
-          <button
-            type="button"
-            brnTabsTrigger="login"
-            [class.is-active]="activeTab() === 'login'"
-          >
+          <button type="button" brnTabsTrigger="login" [class.is-active]="activeTab() === 'login'">
             Entrar
           </button>
           <button

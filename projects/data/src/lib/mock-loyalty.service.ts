@@ -146,13 +146,13 @@ export class MockLoyaltyService {
     );
     return ok
       ? {
-        ok: true,
-        message: `Recompensa "${reward.title}" resgatada na demonstração (-${reward.pointsCost} pontos).`,
-      }
+          ok: true,
+          message: `Recompensa "${reward.title}" resgatada na demonstração (-${reward.pointsCost} pontos).`,
+        }
       : {
-        ok: false,
-        message: `Saldo insuficiente para resgatar "${reward.title}" (${reward.pointsCost} pontos).`,
-      };
+          ok: false,
+          message: `Saldo insuficiente para resgatar "${reward.title}" (${reward.pointsCost} pontos).`,
+        };
   }
 
   private updateAccount(
@@ -164,10 +164,10 @@ export class MockLoyaltyService {
       accounts.map((current) =>
         current.customerId === account.customerId
           ? {
-            ...current,
-            balance: current.balance + balanceChange,
-            transactions: [transaction, ...current.transactions],
-          }
+              ...current,
+              balance: current.balance + balanceChange,
+              transactions: [transaction, ...current.transactions],
+            }
           : current,
       ),
     );

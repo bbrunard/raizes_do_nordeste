@@ -1,11 +1,6 @@
-
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  MockAdminOrderService,
-  MockAdminSessionService,
-  formatBRL,
-} from '@raizes/data';
+import { MockAdminOrderService, MockAdminSessionService, formatBRL } from '@raizes/data';
 import { RndAlert, RndStatusBadge } from '@raizes/ui';
 import { AdminNotificationService } from '../../admin-notification.service';
 
@@ -15,27 +10,20 @@ import { AdminNotificationService } from '../../admin-notification.service';
   template: `
     <div class="page-heading">
       <div>
-        <p class="eyebrow">
-          PAINEL OPERACIONAL · {{ session.currentProfile().label }}
-        </p>
+        <p class="eyebrow">PAINEL OPERACIONAL · {{ session.currentProfile().label }}</p>
         <h1>Visão geral</h1>
-        <p class="lead">
-          Indicadores operacionais e atalhos.
-        </p>
+        <p class="lead">Indicadores operacionais e atalhos.</p>
       </div>
 
-      <rnd-status-badge tone="warning">
-        Dados de demonstração
-      </rnd-status-badge>
+      <rnd-status-badge tone="warning"> Dados de demonstração </rnd-status-badge>
     </div>
 
     <rnd-alert tone="warning" class="admin-notice">
-      Indicadores calculados a partir de pedidos fictícios armazenados
-      localmente neste navegador. Os dados não representam transações reais.
+      Indicadores calculados a partir de pedidos fictícios armazenados localmente neste navegador.
+      Os dados não representam transações reais.
     </rnd-alert>
 
     <section class="metric-grid" aria-label="Resumo da operação">
-
       @if (session.can('view_orders')) {
         <a class="metric-card" routerLink="/pedidos">
           <span class="metric-card__heading">
@@ -107,7 +95,6 @@ import { AdminNotificationService } from '../../admin-notification.service';
           <small>Valores recebidos menos estornos registrados</small>
         </article>
       }
-
     </section>
 
     <section class="quick-links" aria-labelledby="areas-title">
@@ -117,14 +104,11 @@ import { AdminNotificationService } from '../../admin-notification.service';
       </div>
 
       <div class="area-grid">
-
         @if (session.can('view_orders')) {
           <a class="area-card" routerLink="/pedidos">
             <span class="area-card__index">01 · PEDIDOS</span>
             <h3>Conferência e retirada</h3>
-            <p>
-              Revise os itens pagos, confirme envio à cozinha e registre retiradas.
-            </p>
+            <p>Revise os itens pagos, confirme envio à cozinha e registre retiradas.</p>
             <span class="area-card__link">Abrir pedidos →</span>
           </a>
         }
@@ -149,9 +133,7 @@ import { AdminNotificationService } from '../../admin-notification.service';
               }
             </span>
             <h3>Substituições</h3>
-            <p>
-              Gerencie solicitações de substituição de produtos nos pedidos.
-            </p>
+            <p>Gerencie solicitações de substituição de produtos nos pedidos.</p>
             <span class="area-card__link">Abrir substituições →</span>
           </a>
         }
@@ -160,9 +142,7 @@ import { AdminNotificationService } from '../../admin-notification.service';
           <a class="area-card" routerLink="/catalogo">
             <span class="area-card__index">04 · CATÁLOGO</span>
             <h3>Catálogo por unidade</h3>
-            <p>
-              Ajuste disponibilidade por unidade ou cadastre novos produtos.
-            </p>
+            <p>Ajuste disponibilidade por unidade ou cadastre novos produtos.</p>
             <span class="area-card__link">Abrir catálogo →</span>
           </a>
         }
@@ -171,9 +151,7 @@ import { AdminNotificationService } from '../../admin-notification.service';
           <a class="area-card" routerLink="/auditoria">
             <span class="area-card__index">05 · AUDITORIA</span>
             <h3>Relatório de ações</h3>
-            <p>
-              Consulte responsável, data/horário, operação e contexto das ações.
-            </p>
+            <p>Consulte responsável, data/horário, operação e contexto das ações.</p>
             <span class="area-card__link">Abrir auditoria →</span>
           </a>
         }
@@ -182,9 +160,7 @@ import { AdminNotificationService } from '../../admin-notification.service';
           <a class="area-card" routerLink="/usuarios">
             <span class="area-card__index">06 · ACESSOS</span>
             <h3>Papéis e permissões</h3>
-            <p>
-              Veja a matriz de separação entre Atendente, Cozinha, Gerente e Rede.
-            </p>
+            <p>Veja a matriz de separação entre Atendente, Cozinha, Gerente e Rede.</p>
             <span class="area-card__link">Abrir permissões →</span>
           </a>
         }
@@ -202,13 +178,10 @@ import { AdminNotificationService } from '../../admin-notification.service';
           <a class="area-card" routerLink="/financeiro/estornos">
             <span class="area-card__index">08 · FINANCEIRO</span>
             <h3>Cancelamentos e estornos</h3>
-            <p>
-              Consulte solicitações e acompanhe os processos de estorno.
-            </p>
+            <p>Consulte solicitações e acompanhe os processos de estorno.</p>
             <span class="area-card__link">Abrir financeiro →</span>
           </a>
         }
-
       </div>
     </section>
   `,
@@ -222,32 +195,23 @@ export class OverviewPage {
   protected readonly format = formatBRL;
 
   protected readonly completedCount = computed(
-    () =>
-      this.service
-        .orders()
-        .filter((order) => order.status === 'completed').length,
+    () => this.service.orders().filter((order) => order.status === 'completed').length,
   );
 
   protected readonly openRefundsCount = computed(
     () =>
       this.service
         .refundOrders()
-        .filter((order) =>
-          ['requested', 'processing', 'partial'].includes(order.refundStatus),
-        ).length,
+        .filter((order) => ['requested', 'processing', 'partial'].includes(order.refundStatus))
+        .length,
   );
 
   protected readonly approvedRevenueInCents = computed(() =>
     this.service
       .orders()
-      .filter(
-        (order) =>
-          order.paymentStatus === 'approved' &&
-          order.status !== 'cancelled',
-      )
+      .filter((order) => order.paymentStatus === 'approved' && order.status !== 'cancelled')
       .reduce((sum, order) => {
-        const paidAmount =
-          order.paymentAmountInCents ?? order.totalInCents;
+        const paidAmount = order.paymentAmountInCents ?? order.totalInCents;
         const refundedAmount = order.refundAmountInCents ?? 0;
 
         return sum + Math.max(0, paidAmount - refundedAmount);

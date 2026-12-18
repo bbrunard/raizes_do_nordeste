@@ -1,4 +1,3 @@
-
 type FakeEventHandler = ((event: Event) => void) | null;
 
 class FakeRequest<T = unknown> {
@@ -25,10 +24,7 @@ class FakeDatabase {
 
   onversionchange: FakeEventHandler = null;
 
-  createObjectStore(
-    name: string,
-    options: IDBObjectStoreParameters,
-  ): FakeObjectStore {
+  createObjectStore(name: string, options: IDBObjectStoreParameters): FakeObjectStore {
     if (options.keyPath !== 'id') {
       throw new Error('Unexpected object store keyPath');
     }
@@ -111,10 +107,7 @@ class FakeTransaction {
         request.result = action();
         request.onsuccess?.(new Event('success'));
       } catch (error) {
-        const domError =
-          error instanceof DOMException
-            ? error
-            : new DOMException(String(error));
+        const domError = error instanceof DOMException ? error : new DOMException(String(error));
 
         request.error = domError;
         this.error = domError;
@@ -162,11 +155,7 @@ class FakeObjectStore {
     private readonly transaction?: FakeTransaction,
   ) {}
 
-  createIndex(
-    name: string,
-    _keyPath: string,
-    _options?: IDBIndexParameters,
-  ): void {
+  createIndex(name: string, _keyPath: string, _options?: IDBIndexParameters): void {
     this.database.indexes.add(`${this.storeName}:${name}`);
     this.database.indexes.add(name);
   }
@@ -186,30 +175,30 @@ class FakeObjectStore {
   }
 
   add(value: unknown): IDBRequest<string> {
-  return this.request<string>(() => {
-    this.failIfRequested('add');
+    return this.request<string>(() => {
+      this.failIfRequested('add');
 
-    const id = (value as { id: string }).id;
+      const id = (value as { id: string }).id;
 
-    if (this.records.has(id)) {
-      throw new DOMException('Duplicate key', 'ConstraintError');
-    }
+      if (this.records.has(id)) {
+        throw new DOMException('Duplicate key', 'ConstraintError');
+      }
 
-    this.records.set(id, this.clone(value));
-    return id;
-  });
-}
+      this.records.set(id, this.clone(value));
+      return id;
+    });
+  }
 
   put(value: unknown): IDBRequest<string> {
-  return this.request<string>(() => {
-    this.failIfRequested('put');
+    return this.request<string>(() => {
+      this.failIfRequested('put');
 
-    const id = (value as { id: string }).id;
-    this.records.set(id, this.clone(value));
+      const id = (value as { id: string }).id;
+      this.records.set(id, this.clone(value));
 
-    return id;
-  });
-}
+      return id;
+    });
+  }
 
   private request<T>(action: () => T): IDBRequest<T> {
     const request = new FakeRequest<T>();
@@ -227,10 +216,7 @@ class FakeObjectStore {
 
     this.database.failNextOperation = undefined;
 
-    throw new DOMException(
-      `Forced ${operation} failure`,
-      'UnknownError',
-    );
+    throw new DOMException(`Forced ${operation} failure`, 'UnknownError');
   }
 
   private clone<T>(value: T): T {
@@ -254,10 +240,7 @@ export class FakeIndexedDbFactory {
 
     queueMicrotask(() => {
       if (this.failOpen) {
-        request.error = new DOMException(
-          'Forced open failure',
-          'UnknownError',
-        );
+        request.error = new DOMException('Forced open failure', 'UnknownError');
 
         request.onerror?.(new Event('error'));
         return;

@@ -59,15 +59,15 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
         customerAuthGuard({} as never, { url: path } as never),
       );
       expect(result instanceof UrlTree).toBe(true);
-      expect(router.serializeUrl(result as UrlTree)).toBe(`/login?redirect=${encodeURIComponent(path)}`);
+      expect(router.serializeUrl(result as UrlTree)).toBe(
+        `/login?redirect=${encodeURIComponent(path)}`,
+      );
     }
 
     auth.loginAsDemo();
     for (const path of ['/conta', '/carrinho', '/cart', '/checkout']) {
       expect(
-        TestBed.runInInjectionContext(() =>
-          customerAuthGuard({} as never, { url: path } as never),
-        ),
+        TestBed.runInInjectionContext(() => customerAuthGuard({} as never, { url: path } as never)),
       ).toBe(true);
     }
 
@@ -196,7 +196,9 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
 
   it('configura cart e login nas rotas Customer', () => {
     expect(routes.find((route) => route.path === 'cart')?.canActivate).toContain(customerAuthGuard);
-    expect(routes.find((route) => route.path === 'carrinho')?.canActivate).toContain(customerAuthGuard);
+    expect(routes.find((route) => route.path === 'carrinho')?.canActivate).toContain(
+      customerAuthGuard,
+    );
     expect(routes.find((route) => route.path === 'login')).toBeDefined();
   });
 
@@ -229,7 +231,9 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
     const locationOptions = el.querySelectorAll('select[name="locationId"] option');
     expect(locationOptions.length).toBe(3);
 
-    const deliveryRadio = el.querySelector('input[name="fulfillment"][value="delivery"]') as HTMLInputElement;
+    const deliveryRadio = el.querySelector(
+      'input[name="fulfillment"][value="delivery"]',
+    ) as HTMLInputElement;
     expect(deliveryRadio).toBeTruthy();
     deliveryRadio.checked = true;
     deliveryRadio.dispatchEvent(new Event('change', { bubbles: true }));
@@ -259,7 +263,9 @@ describe('Customer UI, rotas, acessibilidade e responsividade', () => {
     const tabs = el.querySelectorAll('[role="tab"]');
     expect(tabs.length).toBe(4);
 
-    const privacyTab = Array.from(tabs).find((t) => t.textContent?.includes('Privacidade')) as HTMLElement;
+    const privacyTab = Array.from(tabs).find((t) =>
+      t.textContent?.includes('Privacidade'),
+    ) as HTMLElement;
     privacyTab.click();
     fixture.detectChanges();
 

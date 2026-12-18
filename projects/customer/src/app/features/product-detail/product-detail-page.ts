@@ -38,7 +38,9 @@ import { RndAlert, RndButton, RndQuantityStepper, RndStatusBadge } from '@raizes
         </div>
 
         <section class="product-config" aria-labelledby="product-name">
-          <p class="eyebrow">{{ item.category }} · {{ selectedLocation()?.city }}/{{ selectedLocation()?.state }}</p>
+          <p class="eyebrow">
+            {{ item.category }} · {{ selectedLocation()?.city }}/{{ selectedLocation()?.state }}
+          </p>
           <h1 id="product-name">{{ item.name }}</h1>
           <p class="description">{{ item.description }}</p>
           <p class="base-price">
@@ -151,7 +153,9 @@ export class ProductDetailPage {
   protected readonly productId = computed(() => this.routeParams().get('id') ?? '');
   protected readonly product = computed(() => {
     const base = this.catalog.findById(this.productId());
-    return base ? this.catalog.resolveForLocation(base, this.locations.selectedLocationId()) : undefined;
+    return base
+      ? this.catalog.resolveForLocation(base, this.locations.selectedLocationId())
+      : undefined;
   });
   protected readonly choices = signal<Readonly<Record<string, readonly string[]>>>({});
   protected readonly quantity = signal(1);

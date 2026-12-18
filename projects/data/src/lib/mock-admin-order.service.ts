@@ -263,11 +263,19 @@ export class MockAdminOrderService {
     );
   }
 
-  registerPickup(orderId: string, actorRole: AdminRole = 'attendant', actorName?: string): Promise<boolean> {
+  registerPickup(
+    orderId: string,
+    actorRole: AdminRole = 'attendant',
+    actorName?: string,
+  ): Promise<boolean> {
     return this.confirmPickup(orderId, actorRole, actorName);
   }
 
-  async confirmPickup(orderId: string, actorRole: AdminRole = 'attendant', actorName?: string): Promise<boolean> {
+  async confirmPickup(
+    orderId: string,
+    actorRole: AdminRole = 'attendant',
+    actorName?: string,
+  ): Promise<boolean> {
     const order = await this.repository.getById(orderId);
 
     if (!order || order.status !== 'ready') {
@@ -378,8 +386,7 @@ export class MockAdminOrderService {
         cancellationReason: reason.trim() || undefined,
         refundStatus:
           current.paymentStatus === 'approved' ? ('requested' as const) : current.refundStatus,
-        refundAmountInCents:
-          current.paymentStatus === 'approved' ? 0 : current.refundAmountInCents,
+        refundAmountInCents: current.paymentStatus === 'approved' ? 0 : current.refundAmountInCents,
         ...(wasInconclusive ? { needsRefundOnApproval: true } : {}),
       };
     });
@@ -397,7 +404,11 @@ export class MockAdminOrderService {
     return true;
   }
 
-  async beginRefund(orderId: string, actorRole: AdminRole = 'manager', actorName?: string): Promise<boolean> {
+  async beginRefund(
+    orderId: string,
+    actorRole: AdminRole = 'manager',
+    actorName?: string,
+  ): Promise<boolean> {
     const order = await this.repository.getById(orderId);
 
     if (
@@ -410,7 +421,15 @@ export class MockAdminOrderService {
       return false;
     }
 
-    if (!(await this.updateRefund(orderId, order.revision, 'processing', order.refundAmountInCents ?? 0))) return false;
+    if (
+      !(await this.updateRefund(
+        orderId,
+        order.revision,
+        'processing',
+        order.refundAmountInCents ?? 0,
+      ))
+    )
+      return false;
 
     this.recordAudit(
       orderId,
@@ -451,7 +470,8 @@ export class MockAdminOrderService {
         !Number.isSafeInteger(amountInCents) ||
         amountInCents <= alreadyRefunded ||
         amountInCents > paidAmount
-      ) return undefined;
+      )
+        return undefined;
       isFullRefund = amountInCents === paidAmount;
       return {
         ...current,
@@ -507,7 +527,8 @@ export class MockAdminOrderService {
         current.status !== 'awaiting_review' ||
         current.paymentStatus !== 'approved' ||
         current.substitution?.status !== 'pending'
-      ) return undefined;
+      )
+        return undefined;
       updatedOrder = applySubstitutionDecision(current, orderId, status);
       return updatedOrder;
     });
@@ -580,7 +601,10 @@ export class MockAdminOrderService {
     actorName?: string,
     context?: string,
   ): Promise<boolean> {
-    const updated = await this.repository.update(orderId, expectedRevision, (order) => ({ ...order, status }));
+    const updated = await this.repository.update(orderId, expectedRevision, (order) => ({
+      ...order,
+      status,
+    }));
     if (!updated) return false;
     this.recordAudit(orderId, action, actorRole, operationType, actorName, context);
     return true;

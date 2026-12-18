@@ -186,8 +186,8 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
             <div>
               <h2>Programa de fidelidade</h2>
               <p>
-                Regra: 1 ponto inteiro por R$ 1,00 apenas após a retirada ser concluída (nunca apenas
-                pelo pagamento aprovado).
+                Regra: 1 ponto inteiro por R$ 1,00 apenas após a retirada ser concluída (nunca
+                apenas pelo pagamento aprovado).
               </p>
             </div>
             <rnd-status-badge tone="info">Demonstração</rnd-status-badge>
@@ -200,7 +200,9 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
               <small>pontos</small>
             </strong>
             @if (pointsUntilReward() > 0) {
-              <p>Faltam {{ pointsUntilReward() }} pontos para a meta demonstrativa de 500 pontos.</p>
+              <p>
+                Faltam {{ pointsUntilReward() }} pontos para a meta demonstrativa de 500 pontos.
+              </p>
             } @else {
               <p>Você alcançou a meta demonstrativa de pontos!</p>
             }
@@ -320,7 +322,9 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
 
             <div class="privacy-note">
               <strong>Direitos do titular (simulação LGPD)</strong>
-              <p>Registre solicitações demonstrativas de acesso/portabilidade ou exclusão de dados.</p>
+              <p>
+                Registre solicitações demonstrativas de acesso/portabilidade ou exclusão de dados.
+              </p>
               <div class="lgpd-actions">
                 <rnd-button
                   size="compact"
@@ -329,11 +333,7 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
                 >
                   Solicitar acesso / exportar dados
                 </rnd-button>
-                <rnd-button
-                  size="compact"
-                  variant="danger"
-                  (click)="submitLgpdRequest('deletion')"
-                >
+                <rnd-button size="compact" variant="danger" (click)="submitLgpdRequest('deletion')">
                   Solicitar exclusão de dados
                 </rnd-button>
               </div>
@@ -344,7 +344,9 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
                 <ul class="lgpd-log">
                   @for (req of auth.lgpdRequests(); track req.id) {
                     <li>
-                      <strong>{{ req.id }}</strong> · {{ req.note }} ({{ dateLabel(req.createdAt) }})
+                      <strong>{{ req.id }}</strong> · {{ req.note }} ({{
+                        dateLabel(req.createdAt)
+                      }})
                     </li>
                   }
                 </ul>

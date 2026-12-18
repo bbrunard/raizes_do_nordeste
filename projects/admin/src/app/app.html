@@ -7,48 +7,48 @@
     </a>
     <nav>
       @for (section of visibleSections(); track section.heading) {
-      <div class="nav-section">
-        <h2>{{ section.heading }}</h2>
-        @for (item of section.items; track item.path) {
-          <a
-            [routerLink]="item.path"
-            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-            routerLinkActive="is-active"
-            ariaCurrentWhenActive="page"
-          >
-            @switch (item.icon) {
-              @case ('overview') {
-                <svg lucideLayoutDashboard class="nav-icon" size="18" aria-hidden="true"></svg>
+        <div class="nav-section">
+          <h2>{{ section.heading }}</h2>
+          @for (item of section.items; track item.path) {
+            <a
+              [routerLink]="item.path"
+              [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+            >
+              @switch (item.icon) {
+                @case ('overview') {
+                  <svg lucideLayoutDashboard class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('catalog') {
+                  <svg lucidePackage class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('locations') {
+                  <svg lucideMapPin class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('kitchen') {
+                  <svg lucideChefHat class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('orders') {
+                  <svg lucideClipboardCheck class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('refunds') {
+                  <svg lucideRotateCcw class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('substitutions') {
+                  <svg lucideArrowLeftRight class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('users') {
+                  <svg lucideShield class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
+                @case ('audit') {
+                  <svg lucideFileText class="nav-icon" size="18" aria-hidden="true"></svg>
+                }
               }
-              @case ('catalog') {
-                <svg lucidePackage class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-              @case ('locations') {
-                <svg lucideMapPin class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-              @case ('kitchen') {
-                <svg lucideChefHat class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-              @case ('orders') {
-                <svg lucideClipboardCheck class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-              @case ('refunds') {
-                <svg lucideRotateCcw class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-              @case ('substitutions') {
-                <svg lucideArrowLeftRight class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-              @case ('users') {
-                <svg lucideShield class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-              @case ('audit') {
-                <svg lucideFileText class="nav-icon" size="18" aria-hidden="true"></svg>
-              }
-            }
-            <span>{{ item.label }}</span>
-          </a>
-        }
-      </div>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </div>
       }
     </nav>
     <div class="sidebar__footer">
@@ -65,10 +65,14 @@
       <div class="topbar__controls">
         <label class="role-switcher">
           <span>Seleção do cargo:</span>
-          <select name="activeRole" [ngModel]="session.currentRole()" (ngModelChange)="changeRole($event)"
-            aria-label="Selecionar papel administrativo">
+          <select
+            name="activeRole"
+            [ngModel]="session.currentRole()"
+            (ngModelChange)="changeRole($event)"
+            aria-label="Selecionar papel administrativo"
+          >
             @for (profile of session.roleProfiles; track profile.role) {
-            <option [value]="profile.role">{{ profile.label }}</option>
+              <option [value]="profile.role">{{ profile.label }}</option>
             }
           </select>
         </label>

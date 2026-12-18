@@ -2,11 +2,7 @@ import { InjectionToken } from '@angular/core';
 import { OrderSummary } from './models';
 
 export type AdminNotificationCategory =
-  | 'order_review'
-  | 'payment_verification'
-  | 'kitchen'
-  | 'substitutions'
-  | 'refunds';
+  'order_review' | 'payment_verification' | 'kitchen' | 'substitutions' | 'refunds';
 
 export interface AdminNotificationRecord {
   readonly id: string;
@@ -16,7 +12,6 @@ export interface AdminNotificationRecord {
   readonly createdAt: string;
   readonly readAt?: string;
 }
-
 
 export interface OrderUpdateDecision {
   readonly changed: boolean;

@@ -19,9 +19,7 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
       <div>
         <p class="eyebrow">CARDÁPIO</p>
         <h1>Escolha algo gostoso</h1>
-        <p class="lead">
-          Explore os itens disponíveis na unidade selecionada e monte seu pedido.
-        </p>
+        <p class="lead">Explore os itens disponíveis na unidade selecionada e monte seu pedido.</p>
       </div>
       <rnd-status-badge tone="warning">Cardápio demonstrativo</rnd-status-badge>
     </div>

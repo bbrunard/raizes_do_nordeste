@@ -42,7 +42,9 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  const app = [...apps].find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const app = [...apps].find(
+    ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
   if (!app) {
     response.writeHead(404).end('Not Found');
     return;
