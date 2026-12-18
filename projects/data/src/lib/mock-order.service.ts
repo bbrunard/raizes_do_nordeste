@@ -1,14 +1,61 @@
 import { computed, inject, Injectable } from '@angular/core';
 import {
   CartLine,
+  CustomerSubstitutionProposal,
   DeliveryAddress,
   FulfillmentType,
   OrderFeedback,
   OrderSummary,
   PaymentMethod,
   StoreLocation,
+  Product,
+  SelectedProductOption,
 } from './models';
 import { MockOrderRepository } from './mock-order-repository';
+import { applySubstitutionDecision } from './substitution-decision';
+import { MockCatalogService } from './mock-catalog.service';
+
+function resolveSelectedOptions(
+  product: Product,
+  selectedOptionIds: readonly string[],
+  existingOptions: readonly SelectedProductOption[] = [],
+  optionalOnly = false,
+): readonly SelectedProductOption[] | undefined {
+  if (new Set(selectedOptionIds).size !== selectedOptionIds.length) return undefined;
+  const groups = product.modifierGroups ?? [];
+  const selected: SelectedProductOption[] = [];
+
+  for (const id of selectedOptionIds) {
+    const group = groups.find((candidate) => candidate.options.some((option) => option.id === id));
+    const option = group?.options.find((candidate) => candidate.id === id);
+    if (!group || !option || (optionalOnly && group.required)) return undefined;
+    selected.push({
+      groupId: group.id,
+      groupName: group.name,
+      optionId: option.id,
+      optionName: option.name,
+      additionalPriceInCents: option.additionalPriceInCents,
+    });
+  }
+
+  const combined = [...existingOptions, ...selected];
+  if (existingOptions.some((existing) => selected.some((item) => item.optionId === existing.optionId))) {
+    return undefined;
+  }
+  for (const group of groups) {
+    const count = combined.filter((option) => option.groupId === group.id).length;
+    if ((group.required && count === 0) || (group.selection === 'single' && count > 1)) {
+      return undefined;
+    }
+    if (group.maxSelections !== undefined && count > group.maxSelections) return undefined;
+  }
+  return selected;
+}
+
+function basePrice(product: Product): number | undefined {
+  const price = product.priceInCents;
+  return Number.isSafeInteger(price) && (price ?? -1) >= 0 ? price : undefined;
+}
 
 export interface CreateOrderOptions {
   readonly customerId?: string;
@@ -19,6 +66,7 @@ export interface CreateOrderOptions {
 @Injectable({ providedIn: 'root' })
 export class MockOrderService {
   private readonly repository = inject(MockOrderRepository);
+  private readonly catalog = inject(MockCatalogService);
   readonly orders = this.repository.orders;
   readonly latestOrder = computed(() => this.repository.customerOrders()[0] ?? null);
 
@@ -162,6 +210,96 @@ export class MockOrderService {
     return requested
       ? { ok: true, outcome: 'requested_admin' }
       : { ok: false, outcome: 'invalid' };
+  }
+
+  async requestSubstitution(
+    orderId: string,
+    proposal: CustomerSubstitutionProposal,
+  ): Promise<boolean> {
+    const order = await this.repository.getById(orderId);
+    if (
+      !order ||
+      order.origin !== 'customer' ||
+      order.status !== 'awaiting_review' ||
+      order.paymentStatus !== 'approved' ||
+      order.substitution?.status === 'pending'
+    ) {
+      return false;
+    }
+
+    const items = order.items ?? [];
+    const original = proposal.originalItemKey
+      ? items.find((item) => item.key === proposal.originalItemKey)
+      : undefined;
+    if (
+      (proposal.kind === 'replace' || proposal.kind === 'add_modifiers') &&
+      !original
+    ) return false;
+
+    const productId = proposal.kind === 'add_modifiers' ? original?.product.id : proposal.productId;
+    const product = productId
+      ? this.catalog.forLocation(order.storeLocation.id).find((item) => item.id === productId)
+      : undefined;
+    if (!product || product.availability !== 'available') return false;
+
+    const selectedOptions = resolveSelectedOptions(
+      product,
+      proposal.selectedOptionIds ?? [],
+      proposal.kind === 'add_modifiers' ? original?.selectedOptions : [],
+      proposal.kind === 'add_modifiers',
+    );
+    if (!selectedOptions) return false;
+
+    const productPrice = basePrice(product);
+    if (productPrice === undefined) return false;
+    const optionsPrice = selectedOptions.reduce(
+      (sum, option) => sum + option.additionalPriceInCents,
+      0,
+    );
+    const proposedUnitPrice =
+      proposal.kind === 'add_modifiers'
+        ? (original?.unitPriceInCents ?? 0) + optionsPrice
+        : productPrice + optionsPrice;
+    if (!Number.isSafeInteger(proposedUnitPrice) || proposedUnitPrice < 0) return false;
+
+    const quantity =
+      proposal.kind === 'add_product' ? proposal.quantity : original?.quantity;
+    if (!Number.isSafeInteger(quantity) || (quantity ?? 0) < 1 || (quantity ?? 0) > 99) {
+      return false;
+    }
+
+    const difference =
+      proposal.kind === 'replace'
+        ? proposedUnitPrice - (original?.unitPriceInCents ?? 0)
+        : proposal.kind === 'add_modifiers'
+          ? optionsPrice
+          : proposedUnitPrice;
+    if (!Number.isSafeInteger(difference)) return false;
+
+    const substitution = {
+      kind: proposal.kind,
+      originalProductName: original?.product.name ?? 'Produto adicional',
+      originalItemKey: original?.key,
+      originalQuantity: quantity,
+      suggestedProductName: product.name,
+      suggestedProduct: product,
+      selectedOptions,
+      priceDifferenceInCents: difference,
+      reason: proposal.reason?.trim() || 'Solicitação enviada pelo cliente',
+      status: 'pending' as const,
+    };
+
+    return this.repository.update(orderId, order.revision, (current) => {
+      if (
+        current.origin !== 'customer' ||
+        current.status !== 'awaiting_review' ||
+        current.paymentStatus !== 'approved' ||
+        current.substitution?.status === 'pending'
+      ) {
+        return undefined;
+      }
+      return { ...current, substitution };
+    });
   }
 
   async submitFeedback(

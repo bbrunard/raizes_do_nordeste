@@ -14,6 +14,7 @@ import {
 import { DEMONSTRATION_LOCATIONS } from './mock-location.service';
 import { MockLoyaltyService } from './mock-loyalty.service';
 import { MockOrderRepository } from './mock-order-repository';
+import { applySubstitutionDecision } from './substitution-decision';
 
 function sampleLine(productIndex: number, quantity: number): CartLine {
   const product = SAMPLE_PRODUCTS[productIndex];
@@ -456,6 +457,14 @@ export class MockAdminOrderService {
         ...current,
         refundStatus: isFullRefund ? 'refunded' : 'partial',
         refundAmountInCents: amountInCents,
+        ...(current.refundRequestedAmountInCents !== undefined
+          ? {
+              refundRequestedAmountInCents: Math.max(
+                0,
+                current.refundRequestedAmountInCents - (amountInCents - alreadyRefunded),
+              ),
+            }
+          : {}),
         paymentStatus: isFullRefund ? 'refunded' : current.paymentStatus,
       };
     });
@@ -492,68 +501,23 @@ export class MockAdminOrderService {
     )
       return false;
 
-    let substitution = order.substitution;
-    let totalInCents = order.totalInCents;
-    let allItemsRemoved = false;
-    let cheaperAccepted = false;
-    let moreExpensiveAccepted = false;
-
+    let updatedOrder: AdminOrder | undefined;
     const updated = await this.repository.update(orderId, order.revision, (current) => {
       if (
         current.status !== 'awaiting_review' ||
         current.paymentStatus !== 'approved' ||
         current.substitution?.status !== 'pending'
       ) return undefined;
-
-      substitution = current.substitution;
-      const items = [...(current.items ?? [])];
-      const index = items.findIndex((item) => item.product.name === substitution!.originalProductName);
-      if (index < 0) return undefined;
-
-      if (status === 'accepted') {
-        const original = items[index];
-        const unitPriceInCents = original.unitPriceInCents + substitution.priceDifferenceInCents;
-        if (!Number.isSafeInteger(unitPriceInCents) || unitPriceInCents < 0) return undefined;
-        items[index] = {
-          ...original,
-          product: {
-            ...original.product,
-            id: `substitute-${orderId}`,
-            name: substitution.suggestedProductName,
-            priceInCents: unitPriceInCents,
-          },
-          unitPriceInCents,
-        };
-      } else {
-        items.splice(index, 1);
-      }
-
-      totalInCents = items.reduce((sum, item) => sum + item.unitPriceInCents * item.quantity, 0);
-      allItemsRemoved = status === 'declined' && items.length === 0;
-      const paidAmount = current.paymentAmountInCents ?? current.totalInCents;
-      cheaperAccepted = status === 'accepted' && totalInCents < paidAmount;
-      moreExpensiveAccepted = status === 'accepted' && totalInCents > paidAmount;
-
-      return {
-        ...current,
-        items,
-        totalInCents,
-        paymentAmountInCents: moreExpensiveAccepted ? totalInCents : paidAmount,
-        ...((status === 'declined' || cheaperAccepted) && current.paymentStatus === 'approved'
-          ? {
-              refundStatus: 'requested' as const,
-              refundAmountInCents: current.refundAmountInCents ?? 0,
-            }
-          : {}),
-        substitution: {
-          ...substitution,
-          status,
-          ...(moreExpensiveAccepted ? { complementaryChargeSimulated: true } : {}),
-        },
-        ...(allItemsRemoved ? { status: 'cancelled' as const } : {}),
-      };
+      updatedOrder = applySubstitutionDecision(current, orderId, status);
+      return updatedOrder;
     });
     if (!updated) return false;
+    const substitution = updatedOrder?.substitution;
+    if (!substitution || !updatedOrder) return false;
+    const paidAmount = order.paymentAmountInCents ?? order.totalInCents;
+    const cheaperAccepted = status === 'accepted' && updatedOrder.totalInCents < paidAmount;
+    const moreExpensiveAccepted = status === 'accepted' && updatedOrder.totalInCents > paidAmount;
+    const allItemsRemoved = status === 'declined' && updatedOrder.items?.length === 0;
     const action =
       status === 'accepted'
         ? moreExpensiveAccepted
@@ -570,7 +534,7 @@ export class MockAdminOrderService {
       actorRole,
       'substitution',
       actorName,
-      `${substitution.originalProductName} → ${substitution.suggestedProductName} (dif.: ${substitution.priceDifferenceInCents} centavos)`,
+      `${substitution.originalProductName} → ${substitution.suggestedProductName} (dif.: ${substitution.priceDifferenceInCents} centavos por unidade)`,
     );
     return true;
   }

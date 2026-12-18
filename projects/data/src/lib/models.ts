@@ -95,6 +95,7 @@ export interface OrderSummary {
   readonly items?: readonly CartLine[];
   readonly refundStatus: RefundStatus;
   readonly refundAmountInCents?: number;
+  readonly refundRequestedAmountInCents?: number;
   readonly substitution?: SubstitutionRequest;
   readonly cancellationRequested?: boolean;
   readonly cancellationReason?: string;
@@ -105,14 +106,30 @@ export interface OrderSummary {
 
 export type RefundStatus = 'none' | 'requested' | 'processing' | 'partial' | 'refunded';
 export type SubstitutionStatus = 'pending' | 'accepted' | 'declined';
+export type SubstitutionKind = 'replace' | 'add_product' | 'add_modifiers';
+
+export interface CustomerSubstitutionProposal {
+  readonly kind: SubstitutionKind;
+  readonly originalItemKey?: string;
+  readonly productId?: string;
+  readonly selectedOptionIds?: readonly string[];
+  readonly quantity?: number;
+  readonly reason?: string;
+}
 
 export interface SubstitutionRequest {
+  readonly kind?: SubstitutionKind;
   readonly originalProductName: string;
+  readonly originalItemKey?: string;
+  readonly originalQuantity?: number;
   readonly suggestedProductName: string;
+  readonly suggestedProduct?: Product;
+  readonly selectedOptions?: readonly SelectedProductOption[];
   readonly priceDifferenceInCents: number;
   readonly reason: string;
   readonly status: SubstitutionStatus;
   readonly complementaryChargeSimulated?: boolean;
+  readonly complementaryChargeAmountInCents?: number;
 }
 
 export type AdminOrder = OrderSummary;
@@ -144,6 +161,7 @@ export type AdminRole = 'attendant' | 'kitchen' | 'manager' | 'network_admin';
 export type AdminPermission =
   | 'view_overview'
   | 'view_orders'
+  | 'view_revenue'
   | 'confirm_order'
   | 'confirm_pickup'
   | 'advance_kitchen'
