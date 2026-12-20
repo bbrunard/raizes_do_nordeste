@@ -63,11 +63,19 @@ projects/admin/src/app/features/<área>/
   models/
 ```
 
-Manter modelos realmente compartilhados em `@raizes/data`; manter tokens e controles genéricos em `@raizes/ui`. Regra operacional e autorização pertencem ao serviço/feature, nunca ao botão ou ao badge. Ainda não há backend, banco de dados, autenticação real, persistência ou gateway de pagamento; pedidos, pagamentos, preferências, sessão, fila administrativa e pontos são demonstrações locais e reiniciam ao recarregar. Não há sincronização entre Customer e Admin.
+Os modelos de domínio e serviços compartilhados devem permanecer em `@raizes/data`, enquanto os tokens visuais e componentes genéricos devem ser mantidos em `@raizes/ui`. As regras operacionais e de autorização devem ser implementadas nas respectivas camadas de serviço e funcionalidades, evitando concentrar essas responsabilidades nos componentes visuais.
+A versão atual utiliza serviços locais e dados demonstrativos, com persistência de pedidos e notificações administrativas por meio do IndexedDB. A comunicação entre Customer e Admin utiliza BroadcastChannel para notificar alterações entre instâncias abertas na mesma origem, permitindo a atualização dos dados compartilhados no navegador.
+Ainda não existe integração efetiva com backend ou banco de dados remoto, autenticação real ou gateway de pagamento. Dessa forma, os mecanismos implementados representam uma arquitetura demonstrativa local, não uma infraestrutura de produção.
 
 ## Conteúdo demonstrativo
 
-`MockCatalogService`, `MockLocationService`, pedidos locais, resultados de pagamento e filas administrativas são provisórios. Preços, disponibilidade, unidades, horários, taxas, prazos, cancelamentos, substituições e reembolsos são cenários fictícios; imagens de produto ainda são placeholders vetoriais. Existe uma migração inicial de schema e RLS em [`supabase/`](./supabase/), mas ela ainda não foi aplicada a um projeto e a aplicação Angular continua usando serviços locais. O resultado do pagamento é apenas uma escolha de cenário de teste, não uma integração financeira. Os dados Customer/Admin são compartilhados localmente pelo navegador apenas quando os dois apps usam a mesma origem. Não apresentar nenhuma tela como operação real.
+MockCatalogService, MockLocationService e outros serviços locais fornecem os dados utilizados nos fluxos demonstrativos da aplicação. Preços, disponibilidade, unidades, horários, taxas, prazos, cancelamentos, substituições e reembolsos representam cenários fictícios, e as imagens de produtos ainda utilizam placeholders vetoriais.
+
+Os pedidos e as notificações administrativas são armazenados localmente no navegador por meio do IndexedDB. Quando Customer e Admin são executados na mesma origem, as alterações podem ser comunicadas entre as aplicações utilizando BroadcastChannel. Esse compartilhamento não representa sincronização por servidor e não permite comunicação automática entre dispositivos diferentes.
+
+Existe uma migração inicial de schema e políticas de segurança RLS em supabase/, mas ela ainda não foi aplicada a um projeto Supabase e não está integrada às aplicações Angular.
+
+Os resultados de pagamento são simulados para representar diferentes cenários de processamento, sem comunicação com instituições financeiras ou realização de cobranças reais. Nenhuma das funcionalidades demonstrativas deve ser interpretada como uma operação comercial em produção.
 
 ## Referência de produto
 
