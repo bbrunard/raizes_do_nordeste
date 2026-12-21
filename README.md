@@ -77,6 +77,3 @@ Existe uma migração inicial de schema e políticas de segurança RLS em supaba
 
 Os resultados de pagamento são simulados para representar diferentes cenários de processamento, sem comunicação com instituições financeiras ou realização de cobranças reais. Nenhuma das funcionalidades demonstrativas deve ser interpretada como uma operação comercial em produção.
 
-## Referência de produto
-
-Consulte [`../design-system-raizes-do-nordeste-v2.md`](../design-system-raizes-do-nordeste-v2.md) para tokens, princípios, breakpoints, estados, acessibilidade, inventário planejado e decisões pendentes. O arquivo `design-system-wireframes-v1.md` descreve um escopo informativo anterior e foi preservado sem alterações.
