@@ -23,11 +23,6 @@ import { RndAlert, RndButton, RndStatusBadge } from '@raizes/ui';
       </div>
       <rnd-status-badge tone="warning">Dados fictícios</rnd-status-badge>
     </div>
-    <rnd-alert tone="warning"
-      ><strong>Simulação local.</strong> Endereços, horários, taxas e prazos não representam
-      unidades reais. Ao trocar de unidade, disponibilidade e preços do cardápio são
-      atualizados.</rnd-alert
-    >
     <section class="location-grid" aria-label="Unidades demonstrativas">
       @for (location of locationService.activeLocations(); track location.id) {
         <article

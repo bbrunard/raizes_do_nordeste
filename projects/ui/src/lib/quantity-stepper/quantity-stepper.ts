@@ -3,7 +3,11 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 @Component({
   selector: 'rnd-quantity-stepper',
   template: `
-    <div class="stepper" [attr.aria-label]="'Quantidade de ' + label">
+    <div
+      class="stepper"
+      [class.stepper--compact]="compact"
+      [attr.aria-label]="'Quantidade de ' + label"
+    >
       <button
         type="button"
         [disabled]="quantity <= min"
@@ -30,5 +34,6 @@ export class RndQuantityStepper {
   @Input() min = 0;
   @Input() max = 99;
   @Input() label = 'item';
+  @Input() compact = false;
   @Output() readonly change = new EventEmitter<number>();
 }

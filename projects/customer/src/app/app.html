@@ -1,10 +1,11 @@
-<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
 <header class="site-header">
-  <div class="site-header__inner">
+  <!-- Header desktop -->
+  <div class="site-header__inner site-header__desktop">
     <a class="brand" routerLink="/" aria-label="Raízes do Nordeste, início">
       <span class="brand__mark" aria-hidden="true">RN</span>
       <span class="brand__name">Raízes <span>do Nordeste</span></span>
     </a>
+
     <nav class="site-nav" aria-label="Navegação principal">
       @for (item of navigation; track item.path) {
         @if (item.ready) {
@@ -13,13 +14,13 @@
             [routerLinkActiveOptions]="{ exact: item.path === '/' }"
             routerLinkActive="is-active"
             ariaCurrentWhenActive="page"
-            >{{ item.label }}</a
-          >
+          >{{ item.label }}</a>
         } @else {
           <span class="is-upcoming" aria-disabled="true">{{ item.label }}</span>
         }
       }
     </nav>
+
     <div class="header-actions">
       @if (selectedLocation(); as unit) {
         <a
@@ -31,6 +32,7 @@
           <span>{{ unit.city }}/{{ unit.state }}</span>
         </a>
       }
+
       <a
         class="account-link"
         [routerLink]="auth.isAuthenticated() ? '/conta' : '/entrar'"
@@ -45,11 +47,12 @@
         }
         <span>{{ accountLabel() }}</span>
       </a>
+
       @if (auth.isAuthenticated()) {
         <a
           class="bag-link"
           routerLink="/carrinho"
-          aria-label="Sacola, {{ cart.itemCount() }} itens"
+          [attr.aria-label]="'Sacola, ' + cart.itemCount() + ' itens'"
         >
           <svg lucideShoppingBag size="18" aria-hidden="true"></svg>
           <span>Sacola</span>
@@ -57,6 +60,84 @@
         </a>
       }
     </div>
+  </div>
+
+  <!-- Header mobile -->
+  <div class="site-header__mobile">
+    @if (auth.isAuthenticated()) {
+      <!-- Estado autenticado -->
+      <div class="mobile-header__top mobile-header__top--authenticated">
+        @if (selectedLocation(); as unit) {
+          <a
+            class="unit-link"
+            routerLink="/unidades"
+            [attr.aria-label]="'Unidade selecionada: ' + unit.name + '. Clique para trocar'"
+          >
+            <svg lucideMapPin size="16" aria-hidden="true"></svg>
+            <span>{{ unit.city }}/{{ unit.state }}</span>
+          </a>
+        }
+
+        <div class="mobile-header__actions">
+          <a
+            class="mobile-account-link"
+            routerLink="/conta"
+            aria-label="Minha conta de demonstração"
+          >
+            <svg lucideUser size="18" aria-hidden="true"></svg>
+          </a>
+
+          <a
+            class="mobile-bag-link"
+            routerLink="/carrinho"
+            [attr.aria-label]="'Sacola, ' + cart.itemCount() + ' itens'"
+          >
+            <svg lucideShoppingBag size="18" aria-hidden="true"></svg>
+            <span class="cart-count">{{ cart.itemCount() }}</span>
+          </a>
+        </div>
+      </div>
+
+      <nav class="mobile-nav" aria-label="Navegação principal">
+        @for (item of navigation; track item.path) {
+          @if (item.ready) {
+            <a
+              [routerLink]="item.path"
+              [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+            >{{ item.label }}</a>
+          } @else {
+            <span class="is-upcoming" aria-disabled="true">{{ item.label }}</span>
+          }
+        }
+      </nav>
+    } @else {
+      <!-- Estado não autenticado -->
+      <div class="mobile-header__top mobile-header__top--guest">
+        <a class="brand" routerLink="/" aria-label="Raízes do Nordeste, início">
+          <span class="brand__mark" aria-hidden="true">RN</span>
+          <span class="brand__name">Raízes <span>do Nordeste</span></span>
+        </a>
+
+        <div class="mobile-header__actions">
+          @if (selectedLocation(); as unit) {
+            <a
+              class="unit-link"
+              routerLink="/unidades"
+              [attr.aria-label]="'Unidade selecionada: ' + unit.name + '. Clique para trocar'"
+            >
+              <svg lucideMapPin size="16" aria-hidden="true"></svg>
+              <span>{{ unit.city }}/{{ unit.state }}</span>
+            </a>
+          }
+
+          <a class="mobile-login-link" routerLink="/entrar" aria-label="Entrar ou cadastrar">
+            <svg lucideLogIn size="18" aria-hidden="true"></svg>
+          </a>
+        </div>
+      </div>
+    }
   </div>
 </header>
 <main id="main-content" class="site-main"><router-outlet /></main>

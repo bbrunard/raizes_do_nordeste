@@ -31,11 +31,6 @@ import { BrnTabs, BrnTabsContent, BrnTabsList, BrnTabsTrigger } from '@spartan-n
       <rnd-status-badge tone="warning">Autenticação simulada</rnd-status-badge>
     </div>
 
-    <rnd-alert tone="warning">
-      <strong>Autenticação demonstrativa local.</strong> O acesso e os cadastros ficam apenas em
-      memória nesta sessão e não representam segurança real ou validação em servidor.
-    </rnd-alert>
-
     <section class="auth-card" aria-label="Acesso à conta de demonstração">
       <div
         [brnTabs]="activeTab()"
@@ -55,7 +50,7 @@ import { BrnTabs, BrnTabsContent, BrnTabsList, BrnTabsTrigger } from '@spartan-n
         </div>
 
         <div brnTabsContent="login" class="auth-panel">
-          <form class="auth-form" (ngSubmit)="submitLogin()" novalidate>
+          <form class="auth-form login-form" (ngSubmit)="submitLogin()" novalidate>
             <div class="field">
               <label for="login-email">E-mail</label>
               <rnd-input
@@ -91,17 +86,19 @@ import { BrnTabs, BrnTabsContent, BrnTabsList, BrnTabsTrigger } from '@spartan-n
             }
 
             <div class="login-actions">
-              <rnd-button size="large" type="submit">Entrar na conta</rnd-button>
-
-              <rnd-button size="large" variant="secondary" (click)="quickDemoLogin()">
+              <rnd-button size="compact" type="submit">Entrar na conta</rnd-button>
+              <rnd-button size="compact" variant="secondary" (click)="quickDemoLogin()">
                 Usar conta demo
               </rnd-button>
             </div>
 
-            <p class="demo-credentials">
-              Credencial padrão de demonstração: <code>cliente.demo&#64;exemplo.invalid</code> ·
-              senha <code>demo123</code>
-            </p>
+            <div class="demo-credentials">
+              <p>Credencial padrão de demonstração:</p>
+              <code>cliente.demo&#64;exemplo.invalid</code>
+
+              <p>Senha</p>
+              <code>demo123</code>
+            </div>
           </form>
         </div>
 

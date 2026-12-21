@@ -1,15 +1,13 @@
+
 .stepper {
   min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-
   padding: 0.2rem;
-
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-
   transition:
     border-color 160ms ease,
     box-shadow 160ms ease;
@@ -29,21 +27,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-
     padding: 0;
     border: 0;
     border-radius: calc(var(--radius-control) - 3px);
-
     color: var(--color-brand-800);
     background: transparent;
-
     font-family: inherit;
     font-size: 1.35rem;
     font-weight: 500;
     line-height: 1;
-
     cursor: pointer;
-
     transition:
       color 150ms ease,
       background-color 150ms ease,
@@ -73,17 +66,35 @@
   output {
     min-width: 2rem;
     padding-inline: 0.25rem;
-
     color: var(--color-text);
     font-size: 0.9rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     text-align: center;
   }
+
+  &.stepper--compact {
+    min-height: 0;
+    gap: 2px;
+    padding: 2px;
+
+    button {
+      width: 27px;
+      height: 27px;
+      border-radius: calc(var(--radius-control) - 4px);
+      font-size: 1rem;
+    }
+
+    output {
+      min-width: 1.25rem;
+      padding-inline: 1px;
+      font-size: 0.5625rem;
+    }
+  }
 }
 
 @media (max-width: 480px) {
-  .stepper button {
+  .stepper:not(.stepper--compact) button {
     width: 2.75rem;
     height: 2.75rem;
   }

@@ -75,6 +75,7 @@ import { RndAlert, RndButton, RndInput, RndQuantityStepper } from '@raizes/ui';
                     [min]="0"
                     [max]="99"
                     [label]="line.product.name"
+                    [compact]="true"
                     (change)="changeQuantity(line, $event)"
                   />
                   <button class="remove-button" type="button" (click)="remove(line)">

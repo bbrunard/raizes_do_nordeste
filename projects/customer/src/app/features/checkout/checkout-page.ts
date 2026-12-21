@@ -29,11 +29,6 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
       <rnd-status-badge tone="warning">Sem cobrança real</rnd-status-badge>
     </div>
 
-    <rnd-alert tone="warning" class="checkout-alert">
-      <strong>Simulação local.</strong> Os dados e pedidos ficam apenas nesta sessão. Nenhuma
-      cobrança real é enviada e pagamento aprovado não significa pedido confirmado pela cozinha.
-    </rnd-alert>
-
     @if (!auth.isAuthenticated() && cart.lines().length) {
       <rnd-alert tone="info" class="checkout-alert">
         <strong>Dica de fidelidade:</strong>
@@ -106,7 +101,7 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
         }
 
         <div class="checkout-actions">
-          <rnd-button (click)="retryPayment()"
+          <rnd-button [wrap]="true" (click)="retryPayment()"
             >Tentar novamente no pedido {{ declined.id }}</rnd-button
           >
           <a
@@ -114,7 +109,7 @@ type PaymentResult = 'approved' | 'declined' | 'inconclusive';
             [routerLink]="['/pedidos', declined.id]"
             >Ver acompanhamento</a
           >
-          <rnd-button variant="tertiary" (click)="dismissDeclined()"
+          <rnd-button variant="tertiary" [wrap]="true" (click)="dismissDeclined()"
             >Iniciar novo pedido</rnd-button
           >
         </div>

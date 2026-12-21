@@ -133,17 +133,100 @@ h1 {
   font-weight: 700;
   white-space: nowrap;
 }
+
 @media (max-width: 820px) {
   .intro {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-    padding-bottom: var(--space-10);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 2rem;
+    min-height: auto;
+    padding-block: 1.5rem 2rem;
   }
+
+  .intro__copy {
+    width: 100%;
+    min-width: 0;
+  }
+
+  h1 {
+    margin: 1.25rem 0 1rem;
+    font-size: clamp(2rem, 9vw, 2.5rem);
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+  }
+
+  .intro__lead {
+    max-width: 100%;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .intro__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .intro__actions > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .intro__note {
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
   .intro__art {
+    width: 100%;
     min-height: 18rem;
+    aspect-ratio: 320 / 288;
+    border-radius: var(--radius-panel);
   }
+
+  .art-card {
+    width: 66%;
+    max-width: 13rem;
+    padding: 1.25rem;
+    border-width: 6px;
+  }
+
+  .art-card__title {
+    font-size: 1.35rem;
+  }
+
+  .art-sun {
+    width: 3rem;
+  }
+
+  .art-leaf {
+    width: 8rem;
+    height: 13rem;
+  }
+
   .foundation {
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1.5rem;
+    border-radius: var(--radius-card);
+  }
+
+  .foundation h2 {
+    font-size: 1.25rem;
+  }
+
+  .foundation p {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    white-space: normal;
   }
 }
+

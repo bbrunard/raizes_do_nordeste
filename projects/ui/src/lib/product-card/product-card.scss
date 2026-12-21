@@ -1,7 +1,9 @@
+
 .product-card {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
   overflow: hidden;
 
   background: var(--color-surface);
@@ -34,7 +36,6 @@
   align-items: flex-start;
   justify-content: space-between;
   padding: var(--space-4);
-
   overflow: hidden;
 
   background:
@@ -99,16 +100,21 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
   padding: var(--space-4);
 }
 
 .product-card__heading {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
   gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
 
   h2 {
+    display: block;
+    width: 100%;
     min-width: 0;
     margin: 0;
 
@@ -117,18 +123,39 @@
     font-size: 1.125rem;
     font-weight: 700;
     line-height: 1.35;
-    overflow-wrap: anywhere;
+
+    word-break: normal;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  rnd-status-badge {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  transform-origin: left center;
+  }
+
+  @media (max-width: 480px) {
+    rnd-status-badge {
+      transform: scale(0.85);
+      margin: -2px 0 -2px -3px;
+    }
   }
 }
 
 .product-card p {
   flex: 1;
+  min-width: 0;
   min-height: 3rem;
   margin: var(--space-2) 0 var(--space-5);
 
   color: var(--color-text-muted);
   font-size: 0.875rem;
   line-height: 1.6;
+
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .product-card__footer {
@@ -137,6 +164,7 @@
   justify-content: space-between;
   gap: var(--space-3);
 
+  min-width: 0;
   margin-top: auto;
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
@@ -153,6 +181,7 @@
 .product-card__actions {
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: var(--space-2);
 }
 
@@ -194,8 +223,12 @@
   }
 
   .product-card__footer {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+  }
+
+  .product-card__price {
+    white-space: nowrap;
   }
 
   .product-card__actions {

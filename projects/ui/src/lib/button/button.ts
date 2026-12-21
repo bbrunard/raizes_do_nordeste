@@ -12,6 +12,7 @@ export type ButtonSize = 'compact' | 'regular' | 'large';
       [type]="type"
       [disabled]="disabled || loading"
       [attr.aria-busy]="loading ? 'true' : null"
+      [class.button--wrap]="wrap"
     >
       @if (loading) {
         <span class="button__spinner" aria-hidden="true"></span>
@@ -27,4 +28,5 @@ export class RndButton {
   @Input() type: 'button' | 'submit' = 'button';
   @Input() disabled = false;
   @Input() loading = false;
+  @Input() wrap = false;
 }

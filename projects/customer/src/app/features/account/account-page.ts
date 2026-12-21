@@ -40,20 +40,36 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
       </div>
     </div>
 
-    <rnd-alert tone="warning">
-      <strong>Dados simulados em memória.</strong> Alterações, pedidos, pontos e solicitações de
-      privacidade valem apenas para esta sessão do navegador.
-    </rnd-alert>
-
     <div
       class="account-layout"
       [brnTabs]="activeSection()"
       orientation="vertical"
       (brnTabsChange)="onTabChange($event)"
     >
-      <nav class="account-nav" brnTabsList aria-label="Seções da conta">
+      
+    
+    <div class="account-navigation">
+      <button
+        class="account-nav__toggle"
+        type="button"
+        [attr.aria-expanded]="sectionMenuOpen()"
+        aria-controls="account-section-options"
+        (click)="toggleSectionMenu()"
+      >
+        <span>{{ activeSectionLabel() }}</span>
+        <span class="account-nav__chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <nav
+        id="account-section-options"
+        class="account-nav"
+        brnTabsList
+        aria-label="Seções da conta"
+        [class.is-open]="sectionMenuOpen()"
+      >
         @for (section of sections; track section.id) {
           <button
+            class="account-nav__option"
             type="button"
             [brnTabsTrigger]="section.id"
             [class.is-active]="activeSection() === section.id"
@@ -62,7 +78,7 @@ type AccountSection = 'profile' | 'orders' | 'loyalty' | 'privacy';
           </button>
         }
       </nav>
-
+    </div>
       <section class="account-content" aria-live="polite">
         <div brnTabsContent="profile">
           <div class="section-heading">
@@ -391,19 +407,20 @@ export class AccountPage {
     () =>
       `Preferências salvas na sessão: personalização ${this.privacyPrefs().personalization ? 'ativa' : 'inativa'}; marketing ${this.privacyPrefs().marketing ? 'ativo' : 'inativo'}.`,
   );
-  protected readonly sections: readonly { id: AccountSection; label: string }[] = [
+    protected readonly sectionMenuOpen = signal(false);
+    protected readonly sections: readonly { id: AccountSection; label: string }[] = [
     { id: 'profile', label: 'Meu perfil' },
-    { id: 'orders', label: 'Histórico de pedidos' },
+    { id: 'orders', label: 'Pedidos' },
     { id: 'loyalty', label: 'Fidelidade' },
-    { id: 'privacy', label: 'Privacidade e LGPD' },
+    { id: 'privacy', label: 'Privacidade' },
   ];
   protected readonly format = formatBRL;
 
-  protected onTabChange(tab: string | undefined): void {
-    if (tab === 'profile' || tab === 'orders' || tab === 'loyalty' || tab === 'privacy') {
-      this.activeSection.set(tab);
-    }
-  }
+  protected readonly activeSectionLabel = computed(
+  () =>
+    this.sections.find((section) => section.id === this.activeSection())?.label ??
+    'Meu perfil',
+  );
 
   protected logout(): void {
     this.auth.logout();
@@ -458,6 +475,17 @@ export class AccountPage {
           2,
         ),
       );
+    }
+  }
+
+  protected toggleSectionMenu(): void {
+  this.sectionMenuOpen.update((open) => !open);
+  }
+
+  protected onTabChange(tab: string | undefined): void {
+  if (tab === 'profile' || tab === 'orders' || tab === 'loyalty' || tab === 'privacy') {
+    this.activeSection.set(tab);
+    this.sectionMenuOpen.set(false);
     }
   }
 

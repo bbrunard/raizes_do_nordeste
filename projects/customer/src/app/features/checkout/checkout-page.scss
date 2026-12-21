@@ -313,6 +313,16 @@
   }
 
   .checkout-actions {
-    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+
+    rnd-button,
+    .checkout-action {
+
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
   }
 }

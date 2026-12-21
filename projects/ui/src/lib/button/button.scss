@@ -104,6 +104,15 @@
     padding-inline: 1.4rem;
     font-size: 0.95rem;
   }
+
+  &--wrap {
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: 0.65rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
 }
 
 // Indicador de carregamento

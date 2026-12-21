@@ -43,23 +43,41 @@ import { RndAlert, RndButton, RndInput, RndProductCard, RndStatusBadge } from '@
     </div>
 
     @if (activePromotions().length) {
-      <section class="promo-strip" aria-label="Promoções vigentes na demonstração">
-        <div class="promo-strip__header">
-          <h2>Campanhas e cupons vigentes</h2>
-          <span>Aplique na sacola ou no checkout</span>
-        </div>
-        <div class="promo-grid">
-          @for (promo of activePromotions(); track promo.id) {
-            <article class="promo-card">
-              <span class="promo-code">{{ promo.code }}</span>
-              <strong>{{ promo.title }}</strong>
-              <p>{{ promo.description }}</p>
-              <small>Válido até {{ promoDate(promo.validUntil) }}</small>
-            </article>
-          }
-        </div>
-      </section>
+  <section class="promo-strip" aria-label="Promoções vigentes">
+    <button
+      class="promo-strip__toggle"
+      type="button"
+      [attr.aria-expanded]="promotionsExpanded()"
+      (click)="promotionsExpanded.update((expanded) => !expanded)"
+    >
+
+      <span class="promo-strip__toggle-content">
+        <strong>Ofertas e cupons</strong>
+        <small>
+          {{ activePromotions().length }}
+          {{ activePromotions().length === 1 ? 'oferta disponível' : 'ofertas disponíveis' }}
+        </small>
+      </span>
+
+      <span class="promo-strip__toggle-action">
+        {{ promotionsExpanded() ? 'Ocultar' : 'Ver ofertas' }}
+      </span>
+    </button>
+
+    @if (promotionsExpanded()) {
+      <div class="promo-grid">
+        @for (promo of activePromotions(); track promo.id) {
+          <article class="promo-card">
+            <span class="promo-code">{{ promo.code }}</span>
+            <strong>{{ promo.title }}</strong>
+            <p>{{ promo.description }}</p>
+            <small>Válido até {{ promoDate(promo.validUntil) }}</small>
+          </article>
+        }
+      </div>
     }
+  </section>
+}
 
     <div class="menu-layout" [class.menu-layout--visitor]="!auth.isAuthenticated()">
       <aside class="category-rail" aria-label="Categorias do cardápio">
@@ -200,6 +218,7 @@ export class MenuPage {
   protected readonly feedback = signal('');
   protected readonly isLoading = signal(false);
   protected readonly loadError = signal('');
+  protected readonly promotionsExpanded = signal(false);
 
   protected readonly selectedLocation = this.locations.selectedLocation;
   protected readonly activePromotions = computed(() => this.promotions.activePromotions());
